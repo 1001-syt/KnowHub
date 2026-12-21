@@ -1,0 +1,151 @@
+# KnowHub
+
+当前数据库版本 p67。发布与现场待验条件见 [部署与回退](deploy/release.md)、[备份与恢复](deploy/recovery.md) 和 [本轮实测](tests/reports/phase-9.md)。下方各阶段笔记保留历史环境信息，当前集成测试均使用 p67。
+
+面向新人入项的项目知识问答服务。参阅[需求核对表](step-01-requirements.md)与[实施计划](../memory-bank/plan.md)。[试点原件](../1218Test)只读，测试使用 tests/fixtures 的副本。
+
+| 目录 | 职责 |
+| --- | --- |
+| web/ | Next.js 页面与组件，业务数据经 FastAPI 获取 |
+| backend/ | FastAPI 与 Worker 共享的 Python 后端 |
+| backend/app/api/ | 浏览器 API 和内部工具回调 |
+| backend/app/domain/ | 项目权限、版本和引用规则 |
+| backend/app/knowledge/ | Markdown 解析、检索与导览 |
+| backend/app/jobs/ | Celery、outbox 与恢复 |
+| backend/app/db/ | SQLAlchemy 模型与数据库连接 |
+| backend/alembic/ | 数据库迁移 |
+| agent-runtime/ | 独立 Node.js 进程，仅运行 pi |
+| contracts/ | Python 与 Node 共用的执行协议样本 |
+| tests/ | 试点副本、虚构项目、测试及报告 |
+| deploy/ | 开发、测试及部署配置 |
+
+## 配置
+
+从仓库根目录运行命令。Windows 本机开发与测试使用独立的 Docker 数据服务，应用进程运行在主机。生产由内网 Linux 独立注入配置。.env.example 只列变量名称和开发环境默认值，实际凭据不入库。仅本机模型测试进程读取 DEEPSEEK_API_KEY。
+
+## 本地安装与检查
+
+在仓库根目录使用 Python 3.13.18、uv 0.14.0、Node.js 24.24.0 与 pnpm 9.15.2。首次安装运行 `uv sync --locked` 和 `pnpm install --frozen-lockfile`。
+
+- Python 检查用 `uv run --locked ruff check tests backend` 和 `uv run --locked ruff format --check tests backend`。测试用 `uv run --locked pytest -q`。
+- TypeScript 与格式检查用 `pnpm run check`。
+- 在 PowerShell 中运行 `.\tests\check-locks.ps1` 比较两次独立安装并测试检查器。临时环境保留于忽略目录 .local。
+
+## Web
+
+从根目录依次执行 `pnpm --filter @knowhub/web test`、`pnpm --filter @knowhub/web build`。首次安装浏览器运行 `pnpm exec playwright install chromium --only-shell`，再执行 `pnpm --filter @knowhub/web smoke`。测试使用临时本机端口运行生产构建，退出时关闭服务。手动查看可运行 `pnpm --filter @knowhub/web start`，访问 http://127.0.0.1:3000。
+
+## FastAPI
+
+`uv run --locked uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000` 启动业务 API。存活检查为 GET /health/live。运行 `uv run --locked pytest -q tests/test_api.py` 检查存活与错误格式。
+
+## pi 运行进程
+
+依次运行 `pnpm --filter @knowhub/agent-runtime build`、`pnpm --filter @knowhub/agent-runtime test`。手动启动用 `pnpm --filter @knowhub/agent-runtime start`。开发时在 127.0.0.1 提供 GET /health/live，默认端口 8787。
+
+## 本地数据服务
+
+开发和测试各自使用单独的 Compose 项目、命名卷、端口、凭据与数据库。只绑定 Windows 本机。生产配置由正式部署提供，本地脚本不接受生产地址。
+
+| 环境 | Compose 文件 | MySQL | Redis | 数据库及应用用户 |
+| --- | --- | --- | --- | --- |
+| 开发 | deploy/development.yaml | 13306 | 16379 | knowhub_dev |
+| 测试 | deploy/test.yaml | 13316 | 16389 | knowhub_test |
+
+开发时在本机进程环境设置三个独立随机值 `KH_DEV_ROOT_PASSWORD`、`KH_DEV_MYSQL_PASSWORD`、`KH_DEV_REDIS_PASSWORD`，再运行 `docker compose -f deploy/development.yaml up -d --wait`。保留本地开发凭据以复用开发卷，不要提交到仓库。
+
+安装 Docker Desktop 且本地 Linux 容器引擎就绪后，可以在独立 PowerShell 进程运行 `pwsh -NoProfile -File deploy/check-test.ps1`。该脚本仅为本次测试随机分配 Compose 项目、凭据与卷，重启并核验后移除本次临时容器和卷。仅支持本机 Docker 命名管道。运行前确保两个测试端口空闲。
+
+常规 pytest 不连接数据库。显式集成测试只在 KNOWHUB_INTEGRATION=test 下连接固定测试端口，并读取 KH_TEST_MYSQL_PASSWORD 和 KH_TEST_REDIS_PASSWORD。tests/restart_probe.py 在重启前写入一次性标识，重启后以新连接校验 MySQL 提交记录及两个 Redis 逻辑库同名键的值，最后清理探针。
+
+## 协议与本地模型探测
+
+按 [协议说明](contracts/README.md) 检查跨语言消息。Python 运行 `uv run --locked pytest -q tests/test_protocol.py`。Node 先执行前述 build 再执行 test，涵盖共享样本、存活测试与受控模型测试，不发送付费请求。
+
+只有独立的 `node agent-runtime/test/probe/live.mjs` 会请求官方 deepseek-flash。它从进程环境读取 DEEPSEEK_API_KEY，只发送固定的合成提示、只读工具定义和测试代号。不会上传项目文件。没有密钥时返回 missing_key。成功需观察一次工具成功事件、文本增量及底层 abort 信号，且中止后无新正文。没有对外开通模型接口。
+
+- agent-runtime/test/probe/pi.mjs 运行 pi，限制官方地址、模型、最多两次 HTTP 请求和每次 512 个输出 token，关闭自动重试和重定向。live.mjs 只输出固定状态与计数。test/model.test.mjs 在本地替换 HTTP 响应，复用真实的 pi 执行逻辑。
+- agent-runtime/test/probe/budget.mjs 以百万分之一元为单位，在发送前独占写入仓库 .local/deepseek-costs.json。累计上限为 30 元。保留该文件，后续真实调用须共用预算。独占锁冲突、日志损坏或额度不足时不发送。异常退出遗留锁须核实无在途调用并对账后处理。
+- 按 [DeepSeek 官方价格](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/) 2026-12-19 的高峰未命中输入 2 元、输出 8 元每百万 token 估算。每请求按 1,048,576 输入和 512 输出保守预留 2.101248 元。用量完整时记录 token 数和费用上界，取消或缺用量时保留整笔预留。预留不能当作实际账单，价格变化前后须按官方账单校准。
+## 阶段二 · 本机运行与复验
+
+本段取代前面 Web 章节的占位首页与独立 smoke 说明。Python 进程要求显式设置 APP_ENV 和对应环境的 MySQL 密码。应用启动不会自动建表。开发数据与测试数据应分别使用 deploy/development.yaml 和 deploy/test.yaml 的独立实例。下列命令在仓库根目录运行。
+
+### 开发账号
+
+先按上文启动开发库，并在两个终端执行本机工具激活脚本（本机为 `. .\.local\activate.ps1`）。API 终端保留 KH_DEV_MYSQL_PASSWORD。首次使用空开发库时按顺序执行以下命令。
+
+```powershell
+$env:APP_ENV = "development"
+$env:KH_ORIGIN = "http://127.0.0.1:13000"
+$env:PYTHONPATH = "$PWD\backend"
+uv run --locked alembic upgrade head
+uv run --locked python -m app.bootstrap
+uv run --locked uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000
+```
+
+初始化只执行一次，隐藏输入临时密码。账号统一小写，允许 1 至 64 个英文字母、数字和 _.@-，密码 12 至 128 位。新账号和重置账号需改密。另一个终端运行 `pnpm --filter @knowhub/web build`，然后运行 `pnpm --filter @knowhub/web start --port 13000`，访问 http://127.0.0.1:13000 。本机 Next.js 将 /api 转发到回环地址的 8000 端口。正式部署由网关将 /api 直接转给 FastAPI，设置 APP_ENV=production、精确的 HTTPS KH_ORIGIN（不含结尾斜线）、KH_DB_HOST、KH_DB_NAME（与用户名相同）和 KH_DB_PASSWORD。
+
+### 测试
+
+在独立终端使用已启动且无业务数据的测试实例，设置 KH_TEST_MYSQL_PASSWORD。不要与手动验收或其他测试并行，测试会清理本轮写入的数据。先完成前端生产构建并安装 Playwright Chromium。
+
+```powershell
+$env:APP_ENV = "test"
+$env:PYTHONPATH = "$PWD\backend"
+$env:KNOWHUB_INTEGRATION = "test"
+uv run --locked alembic upgrade head
+uv run --locked alembic check
+uv run --locked pytest -q tests/test_phase2.py
+pnpm --filter @knowhub/web test
+pnpm --filter @knowhub/web smoke
+```
+
+人工复验用 `uv run --locked python tests/phase2_web.py --manual`。仅绑定 127.0.0.1，需空闲端口 8000 和 13000。终端会显示两个虚构账号的随机初始密码，有效期为本次演示运行期间。lin 首次改密后拥有两个项目，yu 未加入项目。在终端按回车结束并清理。请勿复用真实密码。详情见[阶段二报告](tests/reports/phase-2.md)。
+
+### 接口约定
+
+浏览器先 GET /api/auth/csrf，保留 Cookie。写操作携带相同 Origin 和 X-CSRF-Token，值为响应的 csrf。登录每账号每分钟 5 次、每来源地址 60 次，成功清除账号计数。代理部署需正确设置可信代理与转发地址。Cookie 有效期 8 小时。HTTP 本地调试例外只限回环来源，生产 Cookie 始终 Secure。
+
+| 入口 | 操作 |
+| --- | --- |
+| /api/auth | POST /login 接收 account、password，GET /me，POST /password 接收 old_password、new_password，POST /logout |
+| /api/admin/users | POST 创建，POST /{uid}/reset 接收 password，POST /{uid}/disable 停用 |
+| /api/admin/projects | POST 接收 name、可选 description、owner_id，PUT 或 DELETE /{pid}/owners/{uid} 指定或移除负责人 |
+| /api/projects | GET 本人列表，负责人 GET /{pid}/members 查看成员，PUT 或 DELETE /{pid}/members/{uid} 增删普通成员 |
+| /api/projects/{pid}/conversations | POST 接收可选 title 的 JSON 对象，GET 读取本人列表，GET /{cid} 读取详情 |
+
+工作区展示项目、导览、提问入口与资料库。账号、项目、成员、模型与运行状态管理页面已在阶段八接通。
+
+## 阶段四 · Markdown 资料库
+
+API 和 documents Worker 需要相同的 KH_DOCUMENT_ROOT 绝对路径，指向支持硬链接的非公开私有卷。MySQL 使用 ngram_token_size=2，关闭 innodb_ft_enable_stopword。按 uv.lock 和 pnpm-lock.yaml 安装，执行 Alembic upgrade head。启动 app.jobs.outbox 和 app.jobs.worker:app 的 documents 队列。documents 队列同时处理 import 与 overview。
+
+负责人选择文件或文件夹，预检和确认各传一次。路径区分大小写，选中的最外层目录不计入路径。默认 5 MiB/文件、100 项和 50 MiB/批，可用 KH_FILE_BYTES、KH_FILE_COUNT、KH_BATCH_BYTES 调整。重名请修正后重新预检。未上传路径保留，删除只退出当前资料，恢复生成新版本。试点原件请勿修改。
+
+在显式隔离的空测试库、专用 Redis 与测试环境变量就绪后，运行 python -m pytest tests/test_phase4.py。PowerShell 设置 $env:KH_DOCUMENT_TEST='1' 后运行 pnpm --filter @knowhub/web build，再运行 python tests/phase2_web.py --documents 进行 Playwright 回归。加 --manual 可手测，回车后销毁演示数据。端口 13004、18004，单独使用 web/.next-documents。见 tests/reports/phase-4.md。
+
+## 阶段五 · 快照检索和模型验证
+
+在空测试库升级到 head 后，先运行 `pnpm --filter @knowhub/agent-runtime build`，再按原有集成测试配置运行 `python -m pytest tests/test_phase5.py -v`。该套件启动独立 Node 子进程，模型响应和费用记录隔离。只有单独指定 tests/phase5_live.py、KH_LIVE_PROBE=yes、DEEPSEEK_API_KEY 和独立测试环境才执行该文件中的付费探测。保留 .local/deepseek-costs.json 共享账本。见 [阶段五验证](tests/reports/phase-5.md)。
+
+- 项目成员用 POST /api/projects/{pid}/search 提交 query，可选 limit 和当前 revision。旧修订返回 409。证据整理由 Python 的 retrieve 调用，工具通过受保护的 Worker 通道回调。
+- 系统管理员用 GET 或 POST /api/admin/models 查看掩码或创建新版本。写入字段为 provider、address、model、key。仅 deepseek、https://api.deepseek.com、deepseek-flash 允许实测。按顺序 POST /api/admin/models/{version}/test 和 /enable。新建版本不会自动启用。已启用版本复测如收到探测失败结果，会清除其验证与启用状态。
+- API 和 Worker 共用 KH_MODEL_MASTER_KEY，使用 Fernet 生成并独立备份。另为 KH_SERVICE_KEY 和 KH_EXECUTION_KEY 分别生成 32 字节随机值，编码为 64 位十六进制字符串，供 API、Worker 和 Node 共享。禁止在代码或日志中记录这些值。Node 用 PORT，API 和 Worker 用 KH_RUNTIME_PORT，默认回环 8787。仅向 Node 提供两把内部服务密钥、端口与必要运行环境。启动命令为 `pnpm --filter @knowhub/agent-runtime start`。
+
+## 阶段六与七 · 问答、引用与新人导览
+
+迁移到 p67，按锁文件同步依赖并重新构建 Node 和 Web。运行 app.jobs.outbox，分别启动 app.jobs.worker:app 的 answers 与 documents 消费者。Worker 需要 API 同一套模型主密钥、内部服务配置、原文目录和测试库连接。Python 通过回环 /internal/run 启动、轮询并响应 pi 工具调用。Node 只持两把内部认证密钥。对外只开放 Web 与 /api。
+
+- 管理员在项目列表页打开模型配置。每个版本先测试再启用。真实主进程共用限额账本，避免在真实环境误用测试脚本。
+- GET /api/projects/{pid}/guide 读取共享导览，失败时负责人可 POST /retry 到该路径下。提问 POST /api/projects/{pid}/conversations/{cid}/questions，字段为 request_id 和 question。202 返回 id，GET /api/jobs/{id}/stream 支持 after 与 Last-Event-ID，POST /api/jobs/{id}/stop 可停止。正式段落的 refs 经 GET /api/jobs/references/{key} 读取。
+- 离线集成测试沿用本机空测试库与专用 Redis。运行 python -m pytest tests，生产构建与浏览器入口见阶段四。测试入口使用独立模拟模型和临时账本，禁止输入真实密钥。详见[阶段六、七验证记录](tests/reports/phase-6-7.md)。
+
+
+## 验收与运维
+
+[首次使用和本机手测](deploy/acceptance.md) · [52 条需求追踪](tests/reports/traceability.md) · [真实题集](tests/fixtures/questions.frozen.json) · [模型评阅](tests/reports/pilot-review.md)。
+
+本机独立复验入口为 tests/acceptance.ps1，依赖本机私有工具目录，使用全新临时数据，不产生付费请求。日常 pytest 不执行付费题集。付费实测必须明确指定 tests/phase9_live.py，确认资料外发授权、剩余额度与账本后再设置 KH_LIVE_PILOT=approved。实测将写入评测结果，复跑前保留原始报告。
+
+管理员页面展示审计与失败状态。运维在持有数据库只读访问权限且可读取专用账本的维护环境运行 python -m deploy.metrics .local/deepseek-costs.json，查看最终成功或失败的任务数、失败比例及最后一次执行平均秒数（秒级精度，不含排队）。model_reservations 是账本记录数，包含未结预留，不能据此认定实际扣费。

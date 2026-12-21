@@ -1,0 +1,114 @@
+name: knowhub
+x-health: &health
+  interval: 10s
+  timeout: 8s
+  retries: 15
+  start_period: 30s
+x-keys: &keys
+  KH_SERVICE_KEY: ${KH_SERVICE_KEY:?required}
+  KH_EXECUTION_KEY: ${KH_EXECUTION_KEY:?required}
+x-python: &python
+  image: knowhub-python:${KH_RELEASE:?required}
+  restart: unless-stopped
+  environment:
+    <<: *keys
+    APP_ENV: production
+    KH_DB_HOST: mysql
+    KH_DB_NAME: knowhub
+    KH_DB_PASSWORD: ${KH_DB_PASSWORD:?required}
+    KH_REDIS_URL: redis://:${KH_REDIS_PASSWORD:?required}@redis:6379/3
+    KH_ORIGIN: https://${KH_DOMAIN:?required}
+    KH_DOCUMENT_ROOT: /documents
+    KH_MODEL_MASTER_KEY: ${KH_MODEL_MASTER_KEY:?required}
+  volumes: ["documents:/documents"]
+  depends_on:
+    mysql: {condition: service_healthy}
+    redis: {condition: service_healthy}
+    pi-runtime: {condition: service_healthy}
+services:
+  mysql:
+    image: mysql:8.4.13
+    networks: [data]
+    restart: unless-stopped
+    command: ["--ngram-token-size=2", "--innodb-ft-enable-stopword=OFF"]
+    environment:
+      MYSQL_DATABASE: knowhub
+      MYSQL_USER: knowhub
+      MYSQL_PASSWORD: ${KH_DB_PASSWORD:?required}
+      MYSQL_ROOT_PASSWORD: ${KH_ROOT_PASSWORD:?required}
+    volumes: ["mysql:/var/lib/mysql"]
+    healthcheck:
+      <<: *health
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql --protocol=tcp -uknowhub -h127.0.0.1 -e 'SELECT 1' knowhub"]
+  redis:
+    image: redis:7.4.12-alpine
+    restart: unless-stopped
+    networks: [data]
+    volumes: ["redis:/data"]
+    environment:
+      REDIS_PASSWORD: ${KH_REDIS_PASSWORD:?required}
+    command: ["sh", "-c", 'exec docker-entrypoint.sh redis-server --appendonly yes --maxmemory-policy noeviction --requirepass "$$REDIS_PASSWORD"']
+    healthcheck:
+      <<: *health
+      test: ["CMD-SHELL", "REDISCLI_AUTH=$$REDIS_PASSWORD redis-cli ping | grep -q PONG"]
+  pi-runtime:
+    build: {context: .., dockerfile: deploy/Node.Dockerfile, target: runtime}
+    image: knowhub-pi:${KH_RELEASE:?required}
+    restart: unless-stopped
+    networks: [agent, egress]
+    volumes: ["${KH_BUDGET_DIR:?required}:/srv/.local"]
+    environment:
+      <<: *keys
+      KH_CONTAINER: "1"
+    healthcheck:
+      <<: *health
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8787/health/live').then(r=>process.exit(+!r.ok))"]
+  api:
+    <<: *python
+    build: {context: .., dockerfile: deploy/Python.Dockerfile}
+    networks: [backend, data, agent]
+    command: ["python","-m","uvicorn","app.main:app","--host","0.0.0.0","--no-access-log","--forwarded-allow-ips","*"]
+    healthcheck:
+      <<: *health
+      test: ["CMD","python","-c","import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health/live')"]
+  worker:
+    <<: *python
+    networks: [data, agent]
+    command: ["bash","deploy/worker.sh"]
+    healthcheck:
+      <<: *health
+      test: ["CMD","python","-m","deploy.check_worker"]
+  web:
+    image: knowhub-web:${KH_RELEASE:?required}
+    build: {context: .., dockerfile: deploy/Node.Dockerfile, target: web}
+    networks: [frontend]
+    restart: unless-stopped
+    healthcheck:
+      <<: *health
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:3000/').then(r=>process.exit(+!r.ok))"]
+  nginx:
+    image: nginx:1.30.0-alpine
+    restart: unless-stopped
+    networks: [edge, frontend, backend]
+    ports: ["${KH_LAN_IP:?required}:443:443"]
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ${KH_TLS_DIR:?required}:/tls:ro
+    depends_on:
+      api: {condition: service_healthy}
+      web: {condition: service_healthy}
+      worker: {condition: service_healthy}
+    healthcheck:
+      <<: *health
+      test: ["CMD-SHELL","wget -q --no-check-certificate -O /dev/null https://127.0.0.1/health/live"]
+networks:
+  edge: {}
+  egress: {}
+  frontend: {internal: true}
+  backend: {internal: true}
+  data: {internal: true}
+  agent: {internal: true}
+volumes:
+  mysql: {}
+  redis: {}
+  documents: {}

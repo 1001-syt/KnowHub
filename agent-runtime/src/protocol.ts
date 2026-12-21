@@ -1,0 +1,76 @@
+import { z } from "zod";
+
+const id = z.string().regex(/^[A-Za-z0-9._:-]{1,128}$/);
+const text = z.string().min(1);
+const envelope = { version: z.literal("1"), run_id: id, attempt_id: id };
+const args = z.discriminatedUnion("name", [
+  z.strictObject({ name: z.literal("search_project_documents"), query: text }),
+  z.strictObject({ name: z.literal("read_document_sections"), section_id: id }),
+]);
+
+const message = z.discriminatedUnion("kind", [
+  z.strictObject({
+    ...envelope,
+    kind: z.literal("run"),
+    user_id: id,
+    project_id: id,
+    conversation_id: id,
+    revision: id,
+    question: text,
+  }),
+  z.strictObject({
+    ...envelope,
+    kind: z.literal("attempt"),
+    state: z.enum(["started", "completed", "failed", "cancelled"]),
+  }),
+  z.strictObject({
+    ...envelope,
+    kind: z.literal("evidence"),
+    evidence_id: id,
+    document_version: id,
+    block_id: id,
+    text,
+  }),
+  z.strictObject({
+    ...envelope,
+    kind: z.literal("tool"),
+    request_id: id,
+    args,
+  }),
+  z.strictObject({
+    ...envelope,
+    kind: z.literal("event"),
+    sequence: z.int().positive(),
+    event: z.enum(["status", "delta", "final"]),
+    text,
+  }),
+  z.strictObject({
+    ...envelope,
+    kind: z.literal("error"),
+    code: z.enum([
+      "timeout",
+      "rate_limit",
+      "auth",
+      "network",
+      "invalid",
+      "internal",
+    ]),
+    retryable: z.boolean(),
+  }),
+  z.strictObject({
+    ...envelope,
+    kind: z.literal("cancel"),
+    reason: z.enum(["user", "access_revoked", "revision_changed", "timeout"]),
+  }),
+]);
+
+export type Message = z.infer<typeof message>;
+
+export function parseMessage(bytes: Uint8Array): Message {
+  if (bytes.byteLength > 65536) throw new Error("message exceeds 64 KiB");
+  const value = new TextDecoder("utf-8", {
+    fatal: true,
+    ignoreBOM: true,
+  }).decode(bytes);
+  return message.parse(JSON.parse(value));
+}

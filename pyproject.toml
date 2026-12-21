@@ -1,0 +1,37 @@
+[project]
+name = "knowhub"
+version = "0.1.0"
+requires-python = "==3.13.18"
+dependencies = [
+    "alembic>=1.20.1",
+    "asyncmy>=0.3.0",
+    "celery[redis]>=5.5,<6",
+    "cryptography>=51.0.1",
+    "httpx>=0.29.0",
+    "fastapi>=0.168.3",
+    "fastapi-users[sqlalchemy]>=15.0.5",
+    "markdown-it-py>=3,<5",
+    "pydantic>=2.14.4",
+    "pydantic-core>=2.20",
+    "pymysql>=1.2.4",
+    "redis>=8.2.1",
+    "sqlalchemy[asyncio]>=2,<3",
+    "uvicorn>=0.58.0",
+]
+
+[dependency-groups]
+dev = [
+    "cryptography>=51.0.1",
+    "pymysql>=1.2.4",
+    "pytest==9.2.0",
+    "pyyaml>=6.0.5",
+    "ruff",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["backend"]
+
+[tool.ruff]
+line-length = 100
+extend-exclude = [".local", "tests/fixtures"]

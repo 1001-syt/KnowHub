@@ -1,0 +1,128 @@
+{
+  "1": {
+    "accepted": 0.735,
+    "upload": {
+      "queue": 3.547,
+      "total": 10.305
+    },
+    "guide": {
+      "queue": 0.056,
+      "total": 0.619
+    }
+  },
+  "answers": [
+    {
+      "accepted": 0.09,
+      "queue": 0.434,
+      "first": 1.13,
+      "total": 1.222
+    },
+    {
+      "accepted": 0.075,
+      "queue": 1.12,
+      "first": 1.629,
+      "total": 1.675
+    }
+  ],
+  "2": {
+    "accepted": 0.405,
+    "upload": {
+      "queue": 0.454,
+      "total": 7.527
+    },
+    "guide": {
+      "queue": 1.795,
+      "total": 1.795
+    }
+  },
+  "3": {
+    "accepted": 0.435,
+    "upload": {
+      "queue": 0.486,
+      "total": 6.864
+    },
+    "guide": {
+      "queue": 0.057,
+      "total": 0.235
+    }
+  },
+  "4": {
+    "accepted": 0.42,
+    "upload": {
+      "queue": 0.47,
+      "total": 7.576
+    },
+    "guide": {
+      "queue": 0.05,
+      "total": 0.231
+    }
+  },
+  "5": {
+    "accepted": 0.47,
+    "upload": {
+      "queue": 0.522,
+      "total": 7.468
+    },
+    "guide": {
+      "queue": 0.055,
+      "total": 0.235
+    }
+  },
+  "6": {
+    "accepted": 0.43,
+    "upload": {
+      "queue": 0.48,
+      "total": 6.977
+    },
+    "guide": {
+      "queue": 0.05,
+      "total": 0.227
+    }
+  },
+  "7": {
+    "accepted": 0.448,
+    "upload": {
+      "queue": 0.499,
+      "total": 7.399
+    },
+    "guide": {
+      "queue": 0.052,
+      "total": 0.182
+    }
+  },
+  "8": {
+    "accepted": 0.455,
+    "upload": {
+      "queue": 0.504,
+      "total": 8.207
+    },
+    "guide": {
+      "queue": 0.053,
+      "total": 0.229
+    }
+  },
+  "9": {
+    "accepted": 0.516,
+    "upload": {
+      "queue": 0.573,
+      "total": 6.826
+    },
+    "guide": {
+      "queue": 0.059,
+      "total": 0.233
+    }
+  },
+  "10": {
+    "accepted": 0.468,
+    "upload": {
+      "queue": 0.522,
+      "total": 7.474
+    },
+    "guide": {
+      "queue": 0.054,
+      "total": 0.273
+    }
+  },
+  "bytes": 42709,
+  "cpu_logical": 16
+}

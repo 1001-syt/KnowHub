@@ -1,0 +1,68 @@
+from app.db.models import Answer, Job, Question
+from app.jobs import events, tools
+from app.jobs import lifecycle as jobs
+from app.jobs.bridge import generate
+from app.knowledge.citations import Registry
+from app.knowledge.prompt import RULES, prepare
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
+from sqlalchemy import select
+
+
+class Paragraph(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    text: str = Field(min_length=1, max_length=4000)
+    refs: list[str] = Field(max_length=12)
+
+
+def publish(s, ctx, reg, raw):
+    job = tools.guard(s, ctx)
+    if job.kind != "answer":
+        raise jobs.Conflict
+    rows = TypeAdapter(list[Paragraph]).validate_json(raw)
+    if not 1 <= len(rows) <= 32:
+        raise ValueError
+    for row in rows:
+        if (
+            not row.refs
+            and row.text != "现有资料未说明"
+            and not (len(rows) == 1 and row.text.startswith("请问") and row.text.endswith("？"))
+        ):
+            raise ValueError
+    keys = {k for r in rows for k in r.refs}
+    s.add_all(reg.verify(s, job, k) for k in keys)
+    s.add(Answer(job_id=job.id, content=[r.model_dump() for r in rows]))
+    jobs.complete(s, job.id, job.attempt_id, job.id)
+
+
+def run(job, aid):
+    from app.jobs.worker import PUBLISHED, sessions
+
+    factory = sessions()
+    ctx = tools.scope(job)
+    reg = Registry(job)
+    with factory.begin() as s:
+        tools.guard(s, ctx)
+        q = s.get(Question, job.id)
+        previous = s.execute(
+            select(Job.revision, Question.text)
+            .join(Question)
+            .where(Job.conversation_id == job.conversation_id, Job.state == "succeeded")
+            .order_by(Job.created_at.desc(), Job.id.desc())
+            .limit(2)
+        ).all()
+        events.append(s, job.id, aid, "status", "正在查找资料")
+        data = prepare(s, job, q.text, list(reversed(previous)), reg.offer)
+    initial = reg.items.copy()
+    for part in ("main", "repair"):
+        reg.items = initial.copy()
+        raw = generate(job, q.model_id, RULES, data, part, reg.offer)
+        try:
+            with factory.begin() as s:
+                events.append(s, job.id, aid, "status", "正在核对引用")
+                publish(s, ctx, reg, raw)
+            return PUBLISHED
+        except ValueError:
+            data["correction"] = "上次格式或引用无效，请重新回答，只用可见证据编号。"
+    with factory.begin() as s:
+        jobs.fail(s, job.id, aid, "invalid_citations")
+    return PUBLISHED

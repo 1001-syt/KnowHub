@@ -1,0 +1,103 @@
+{
+  "status": "draft",
+  "eligible_for_scoring": false,
+  "说明": "中文题集草稿，待用户审核。行号从 1 开始，含首尾。仅供审阅，禁止用于最终通过判定。",
+  "questions": [
+    {
+      "question": "模板的后端如何访问数据库和校验数据？",
+      "answer": "用 SQLModel 访问 PostgreSQL，Pydantic 负责数据校验和配置。",
+      "source": "README.md",
+      "start": 8,
+      "end": 11,
+      "anchor": "SQLModel"
+    },
+    {
+      "question": "生产构建中网页如何提供给用户？",
+      "answer": "React 前端构建进后端应用，由 FastAPI 与 API 同域提供。",
+      "source": "README.md",
+      "start": 12,
+      "end": 14,
+      "anchor": "same domain"
+    },
+    {
+      "question": "本地开发中哪些服务放入容器，哪些在主机运行？",
+      "answer": "Compose 启动 PostgreSQL 和 Mailpit，FastAPI 和 Vite 在主机运行。",
+      "source": "development.md",
+      "start": 5,
+      "end": 11,
+      "anchor": "Mailpit"
+    },
+    {
+      "question": "接着上题，到哪里看前端、API 和交互文档？",
+      "answer": "本机前端 5173，API 8000，Swagger UI 位于 8000 的 /docs。",
+      "source": "development.md",
+      "start": 33,
+      "end": 39,
+      "anchor": "8000/docs"
+    },
+    {
+      "question": "如何从 backend 目录启动开发服务器？",
+      "answer": "先启动数据库和 Mailpit，再在 backend 下依次执行 uv sync、uv run bash scripts/prestart.sh、uv run fastapi dev。",
+      "source": "backend/README.md",
+      "start": 10,
+      "end": 24,
+      "anchor": "scripts/prestart.sh"
+    },
+    {
+      "question": "新增数据模型、接口和 CRUD 时分别看哪里？",
+      "answer": "依次查看 backend/app/models.py、backend/app/api/、backend/app/crud.py。",
+      "source": "backend/README.md",
+      "start": 28,
+      "end": 32,
+      "anchor": "crud.py"
+    },
+    {
+      "question": "前端开发需要什么包管理器，如何运行？",
+      "answer": "在项目根目录用 Bun 执行 bun install 和 bun run dev，访问本机 5173 端口。",
+      "source": "frontend/README.md",
+      "start": 5,
+      "end": 18,
+      "anchor": "bun install"
+    },
+    {
+      "question": "如果想通过 FastAPI 查看前端构建结果呢？",
+      "answer": "执行 bun run build 后在本机 8000 端口访问。",
+      "source": "frontend/README.md",
+      "start": 20,
+      "end": 22,
+      "anchor": "bun run build"
+    },
+    {
+      "question": "FastAPI Cloud 应用目录与数据库连接如何配置？",
+      "answer": "应用目录设为 backend。Neon 或 Supabase 集成会配置 DATABASE_URL，其他 PostgreSQL 服务可手动设置。",
+      "source": "deployment.md",
+      "start": 5,
+      "end": 9,
+      "anchor": "DATABASE_URL"
+    },
+    {
+      "question": "远程服务器部署 Compose 前要准备什么，谁处理 HTTPS？",
+      "answer": "准备服务器、域名及所需子域名的 DNS 记录、Docker Engine。Traefik 处理 HTTPS 和路由。",
+      "source": "deployment-docker-compose.md",
+      "start": 3,
+      "end": 9,
+      "anchor": "Traefik"
+    },
+    {
+      "question": "外部贡献者需要新增依赖时应如何处理？",
+      "answer": "非团队成员不能直接在 PR 修改 pyproject.toml 或 uv.lock，应开 Discussion 说明理由。",
+      "source": "CONTRIBUTING.md",
+      "start": 16,
+      "end": 17,
+      "anchor": "uv.lock"
+    },
+    {
+      "question": "最新变更中，本地邮件测试工具如何变化？",
+      "answer": "Mailpit 取代 Mailcatcher，变更列在 Refactors。该条未给出业务日期。",
+      "source": "release-notes.md",
+      "start": 10,
+      "end": 15,
+      "anchor": "Replace Mailcatcher"
+    }
+  ]
+}

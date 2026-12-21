@@ -1,0 +1,38 @@
+{
+  "repository": "fastapi/full-stack-fastapi-template",
+  "commit": "a79cf1cd4c4b3884b24a9361844726736ae423fb",
+  "files": {
+    "backend/README.md": {
+      "sha256": "e0812ad9a9804fd4f0270b8eefbf18da530391ede13a193e13fef0e134ed1cf1",
+      "git_blob": "96276b7a68462ee1be5965bf35fab709dc3b9fe2"
+    },
+    "CONTRIBUTING.md": {
+      "sha256": "03e747b1cdd5f16c83adc4d52135cae9cf87cb19c6cdd57f7cf4880961e1ba60",
+      "git_blob": "0460be51229cccc64fd1bdb53ad1e6e3092d0cdc"
+    },
+    "deployment-docker-compose.md": {
+      "sha256": "f5e5683fdfd7ae34fac04f3ef0895caf65761e32eaa66b794a140a4f330e0f5c",
+      "git_blob": "5c43fd54f8ef034f06ff82804a5ce6c7928d5d80"
+    },
+    "deployment.md": {
+      "sha256": "5a9748c45c3f35e2fee8ba4ed47755d679bac730757ab98c5f5af340b669f62a",
+      "git_blob": "7c1c41e985e1297714d8cf19ec2316d6ff5b80fc"
+    },
+    "development.md": {
+      "sha256": "0393492560c43bc3ef9e9fd884c173b711211865a2fd6b5a7881705f75ea5083",
+      "git_blob": "efd21b2f3efc562f71d2ce81281628c4bfa12355"
+    },
+    "frontend/README.md": {
+      "sha256": "9254449c58be5874c9bb3713bf170ff4e52d141145707fcd217a1f6ee7deafa2",
+      "git_blob": "f82a0d9ec1e86e06fd3b37b35674547e2939b8da"
+    },
+    "README.md": {
+      "sha256": "0efd6a53be63b7de181bff854f601a87e6be5b4ab39e69ad696505122455931d",
+      "git_blob": "ff783583f7c758ba67b25cef7d828379951b8cce"
+    },
+    "release-notes.md": {
+      "sha256": "6ae0ad0c0c277b7ba55f44a08d49ac2733880e517cce1b27f7eae08856a274ce",
+      "git_blob": "a0c41c14bf8459ee4bc0674c59e4f105cfb0fb1c"
+    }
+  }
+}

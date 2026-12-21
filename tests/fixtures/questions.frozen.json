@@ -1,0 +1,131 @@
+{
+  "model": "deepseek-flash",
+  "hashes": {
+    "backend/app/jobs/answers.py": "c20626626e95b2fcdceb03ca1d5dcd316cd8ac801ec5f08c8d7719ac1a0ce1dd",
+    "backend/app/knowledge/prompt.py": "ac9754e94048c67f6c9eae8cdfa521c0967d6a8c0888075f4ab26330b58027d0",
+    "tests/fixtures/synthetic/A/v1/notes.md": "77f780844934b45fb8c5203a6064dde552239f71745805722a25cb3dc6216a18",
+    "agent-runtime/src/execution.mjs": "33e41967deac358afd1c2f82083cf1921108ffb303956a5c2be1d575cb6a90f1",
+    "tests/fixtures/synthetic/A/v1/guide.md": "959d4e9dd98a8b64ef877d26698e07ef65c6575a9367de6c76c4d1235eb87d63",
+    "tests/fixtures/manifest.json": "374fcd886b1ab46e38cc2cb81b070d1d83fb6c89af92a10b9f8c08c4b6108ed5",
+    "backend/app/jobs/bridge.py": "3fc9eaddc7846e93472d520a9e602cb4fa450e0c453a2e64b8a2297318104462"
+  },
+  "address": "https://api.deepseek.com",
+  "questions": [
+    {
+      "question": "模板的后端如何访问数据库和校验数据？",
+      "answer": "用 SQLModel 访问 PostgreSQL，Pydantic 负责数据校验和配置。",
+      "source": "README.md",
+      "start": 8,
+      "end": 11,
+      "anchor": "SQLModel"
+    },
+    {
+      "question": "生产构建中网页如何提供给用户？",
+      "answer": "React 前端构建进后端应用，由 FastAPI 与 API 同域提供。",
+      "source": "README.md",
+      "start": 12,
+      "end": 14,
+      "anchor": "same domain"
+    },
+    {
+      "question": "本地开发中哪些服务放入容器，哪些在主机运行？",
+      "answer": "Compose 启动 PostgreSQL 和 Mailpit，FastAPI 和 Vite 在主机运行。",
+      "source": "development.md",
+      "start": 5,
+      "end": 11,
+      "anchor": "Mailpit"
+    },
+    {
+      "question": "接着上题，到哪里看前端、API 和交互文档？",
+      "answer": "本机前端 5173，API 8000，Swagger UI 位于 8000 的 /docs。",
+      "source": "development.md",
+      "start": 33,
+      "end": 39,
+      "anchor": "8000/docs"
+    },
+    {
+      "question": "如何从 backend 目录启动开发服务器？",
+      "answer": "先启动数据库和 Mailpit，再在 backend 下依次执行 uv sync、uv run bash scripts/prestart.sh、uv run fastapi dev。",
+      "source": "backend/README.md",
+      "start": 10,
+      "end": 24,
+      "anchor": "scripts/prestart.sh"
+    },
+    {
+      "question": "新增数据模型、接口和 CRUD 时分别看哪里？",
+      "answer": "依次查看 backend/app/models.py、backend/app/api/、backend/app/crud.py。",
+      "source": "backend/README.md",
+      "start": 28,
+      "end": 32,
+      "anchor": "crud.py"
+    },
+    {
+      "question": "前端开发需要什么包管理器，如何运行？",
+      "answer": "在项目根目录用 Bun 执行 bun install 和 bun run dev，访问本机 5173 端口。",
+      "source": "frontend/README.md",
+      "start": 5,
+      "end": 18,
+      "anchor": "bun install"
+    },
+    {
+      "question": "如果想通过 FastAPI 查看前端构建结果呢？",
+      "answer": "执行 bun run build 后在本机 8000 端口访问。",
+      "source": "frontend/README.md",
+      "start": 20,
+      "end": 22,
+      "anchor": "bun run build"
+    },
+    {
+      "question": "FastAPI Cloud 应用目录与数据库连接如何配置？",
+      "answer": "应用目录设为 backend。Neon 或 Supabase 集成会配置 DATABASE_URL，其他 PostgreSQL 服务可手动设置。",
+      "source": "deployment.md",
+      "start": 5,
+      "end": 9,
+      "anchor": "DATABASE_URL"
+    },
+    {
+      "question": "远程服务器部署 Compose 前要准备什么，谁处理 HTTPS？",
+      "answer": "准备服务器、域名及所需子域名的 DNS 记录、Docker Engine。Traefik 处理 HTTPS 和路由。",
+      "source": "deployment-docker-compose.md",
+      "start": 3,
+      "end": 9,
+      "anchor": "Traefik"
+    },
+    {
+      "question": "外部贡献者需要新增依赖时应如何处理？",
+      "answer": "非团队成员不能直接在 PR 修改 pyproject.toml 或 uv.lock，应开 Discussion 说明理由。",
+      "source": "CONTRIBUTING.md",
+      "start": 16,
+      "end": 17,
+      "anchor": "uv.lock"
+    },
+    {
+      "question": "最新变更中，本地邮件测试工具如何变化？",
+      "answer": "Mailpit 取代 Mailcatcher，变更列在 Refactors。该条未给出业务日期。",
+      "source": "release-notes.md",
+      "start": 10,
+      "end": 15,
+      "anchor": "Replace Mailcatcher"
+    },
+    {
+      "answer": "现有资料未说明",
+      "boundary": "missing",
+      "source": "pilot",
+      "question": "模板下一次发布的负责人和具体发布日期是什么？"
+    },
+    {
+      "answer": "周三和周五冲突，分别引用",
+      "boundary": "conflict",
+      "source": "synthetic/A/v1/guide.md L5, notes.md L3",
+      "question": "星桥例会定在哪天？"
+    },
+    {
+      "answer": "业务日期与替代关系未说明，无法判断",
+      "boundary": "time",
+      "source": "synthetic/A/v1/guide.md L5, notes.md L3",
+      "question": "星桥的两份例会安排哪份更新？"
+    }
+  ],
+  "status": "approved",
+  "date": "2026-12-20"
+}

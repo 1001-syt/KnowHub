@@ -1,0 +1,204 @@
+{
+  "valid": [
+    {
+      "version": "1",
+      "run_id": "run-01",
+      "attempt_id": "try-01",
+      "kind": "run",
+      "user_id": "u",
+      "project_id": "p",
+      "conversation_id": "c",
+      "revision": "r",
+      "question": "项目目标？"
+    },
+    {
+      "version": "1",
+      "run_id": "run-01",
+      "attempt_id": "try-01",
+      "kind": "attempt",
+      "state": "started"
+    },
+    {
+      "version": "1",
+      "run_id": "run-01",
+      "attempt_id": "try-01",
+      "kind": "evidence",
+      "evidence_id": "ev1",
+      "document_version": "doc-v1",
+      "block_id": "b1",
+      "text": "原文"
+    },
+    {
+      "version": "1",
+      "run_id": "run-01",
+      "attempt_id": "try-01",
+      "kind": "tool",
+      "request_id": "req",
+      "args": {
+        "name": "search_project_documents",
+        "query": "目标"
+      }
+    },
+    {
+      "version": "1",
+      "run_id": "run-01",
+      "attempt_id": "try-01",
+      "kind": "tool",
+      "request_id": "req",
+      "args": {
+        "name": "read_document_sections",
+        "section_id": "sec1"
+      }
+    },
+    {
+      "version": "1",
+      "run_id": "run-01",
+      "attempt_id": "try-01",
+      "kind": "event",
+      "sequence": 1,
+      "event": "delta",
+      "text": "片段🍊"
+    },
+    {
+      "version": "1",
+      "run_id": "run-01",
+      "attempt_id": "try-01",
+      "kind": "error",
+      "code": "timeout",
+      "retryable": true
+    },
+    {
+      "version": "1",
+      "run_id": "run-01",
+      "attempt_id": "try-01",
+      "kind": "cancel",
+      "reason": "user"
+    }
+  ],
+  "invalid": [
+    {
+      "version": "1",
+      "attempt_id": "try-01",
+      "kind": "run",
+      "user_id": "u",
+      "project_id": "p",
+      "conversation_id": "c",
+      "revision": "r",
+      "question": "项目目标？"
+    },
+    {
+      "version": "1",
+      "run_id": "run-01",
+      "kind": "attempt",
+      "state": "started"
+    },
+    {
+      "version": "1",
+      "run_id": "run-01",
+      "attempt_id": "try-01",
+      "kind": "evidence",
+      "evidence_id": "ev1",
+      "document_version": "doc-v1",
+      "block_id": 4,
+      "text": "原文"
+    },
+    {
+      "version": "1",
+      "run_id": "run-01",
+      "attempt_id": "try-01",
+      "kind": "tool",
+      "request_id": "req",
+      "args": {
+        "name": "search_project_documents",
+        "query": "目标",
+        "project_id": "other"
+      }
+    },
+    {
+      "version": "1",
+      "run_id": "run-01",
+      "attempt_id": "try-01",
+      "kind": "tool",
+      "request_id": "req",
+      "args": {
+        "name": "write",
+        "section_id": "s"
+      }
+    },
+    {
+      "version": "1",
+      "run_id": "run-01",
+      "attempt_id": "try-01",
+      "kind": "event",
+      "sequence": "1",
+      "event": "delta",
+      "text": "片段🍊"
+    },
+    {
+      "version": "1",
+      "run_id": "run-01",
+      "attempt_id": "try-01",
+      "kind": "event",
+      "sequence": -1,
+      "event": "delta",
+      "text": "片段🍊"
+    },
+    {
+      "version": "1",
+      "run_id": "run-01",
+      "attempt_id": "try-01",
+      "kind": "error",
+      "code": "unknown",
+      "retryable": true
+    },
+    {
+      "version": "1",
+      "run_id": "run-01",
+      "attempt_id": "try-01",
+      "kind": "error",
+      "code": "timeout",
+      "retryable": "true"
+    },
+    {
+      "version": "2",
+      "run_id": "run-01",
+      "attempt_id": "try-01",
+      "kind": "cancel",
+      "reason": "user"
+    },
+    {
+      "version": 1,
+      "run_id": "run-01",
+      "attempt_id": "try-01",
+      "kind": "cancel",
+      "reason": "user"
+    },
+    {
+      "version": "1",
+      "run_id": "run-01",
+      "attempt_id": "try-01",
+      "kind": "bogus",
+      "reason": "user"
+    },
+    {
+      "version": "1",
+      "run_id": "run-01",
+      "attempt_id": "try-01",
+      "kind": "evidence",
+      "evidence_id": "ev1",
+      "document_version": "doc-v1",
+      "block_id": "b1",
+      "text": ""
+    },
+    {
+      "version": "1",
+      "run_id": "  ",
+      "attempt_id": "try-01",
+      "kind": "evidence",
+      "evidence_id": "ev1",
+      "document_version": "doc-v1",
+      "block_id": "b1",
+      "text": "\u0000"
+    }
+  ]
+}

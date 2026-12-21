@@ -1,0 +1,422 @@
+{
+  "$defs": {
+    "Attempt": {
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "const": "1",
+          "title": "Version",
+          "type": "string"
+        },
+        "run_id": {
+          "pattern": "^[A-Za-z0-9._:-]{1,128}$",
+          "title": "Run Id",
+          "type": "string"
+        },
+        "attempt_id": {
+          "pattern": "^[A-Za-z0-9._:-]{1,128}$",
+          "title": "Attempt Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "attempt",
+          "title": "Kind",
+          "type": "string"
+        },
+        "state": {
+          "enum": ["started", "completed", "failed", "cancelled"],
+          "title": "State",
+          "type": "string"
+        }
+      },
+      "required": ["version", "run_id", "attempt_id", "kind", "state"],
+      "title": "Attempt",
+      "type": "object"
+    },
+    "Cancel": {
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "const": "1",
+          "title": "Version",
+          "type": "string"
+        },
+        "run_id": {
+          "pattern": "^[A-Za-z0-9._:-]{1,128}$",
+          "title": "Run Id",
+          "type": "string"
+        },
+        "attempt_id": {
+          "pattern": "^[A-Za-z0-9._:-]{1,128}$",
+          "title": "Attempt Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "cancel",
+          "title": "Kind",
+          "type": "string"
+        },
+        "reason": {
+          "enum": ["user", "access_revoked", "revision_changed", "timeout"],
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": ["version", "run_id", "attempt_id", "kind", "reason"],
+      "title": "Cancel",
+      "type": "object"
+    },
+    "Error": {
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "const": "1",
+          "title": "Version",
+          "type": "string"
+        },
+        "run_id": {
+          "pattern": "^[A-Za-z0-9._:-]{1,128}$",
+          "title": "Run Id",
+          "type": "string"
+        },
+        "attempt_id": {
+          "pattern": "^[A-Za-z0-9._:-]{1,128}$",
+          "title": "Attempt Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "error",
+          "title": "Kind",
+          "type": "string"
+        },
+        "code": {
+          "enum": [
+            "timeout",
+            "rate_limit",
+            "auth",
+            "network",
+            "invalid",
+            "internal"
+          ],
+          "title": "Code",
+          "type": "string"
+        },
+        "retryable": {
+          "title": "Retryable",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "version",
+        "run_id",
+        "attempt_id",
+        "kind",
+        "code",
+        "retryable"
+      ],
+      "title": "Error",
+      "type": "object"
+    },
+    "Event": {
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "const": "1",
+          "title": "Version",
+          "type": "string"
+        },
+        "run_id": {
+          "pattern": "^[A-Za-z0-9._:-]{1,128}$",
+          "title": "Run Id",
+          "type": "string"
+        },
+        "attempt_id": {
+          "pattern": "^[A-Za-z0-9._:-]{1,128}$",
+          "title": "Attempt Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "event",
+          "title": "Kind",
+          "type": "string"
+        },
+        "sequence": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "event": {
+          "enum": ["status", "delta", "final"],
+          "title": "Event",
+          "type": "string"
+        },
+        "text": {
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "version",
+        "run_id",
+        "attempt_id",
+        "kind",
+        "sequence",
+        "event",
+        "text"
+      ],
+      "title": "Event",
+      "type": "object"
+    },
+    "Evidence": {
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "const": "1",
+          "title": "Version",
+          "type": "string"
+        },
+        "run_id": {
+          "pattern": "^[A-Za-z0-9._:-]{1,128}$",
+          "title": "Run Id",
+          "type": "string"
+        },
+        "attempt_id": {
+          "pattern": "^[A-Za-z0-9._:-]{1,128}$",
+          "title": "Attempt Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "evidence",
+          "title": "Kind",
+          "type": "string"
+        },
+        "evidence_id": {
+          "pattern": "^[A-Za-z0-9._:-]{1,128}$",
+          "title": "Evidence Id",
+          "type": "string"
+        },
+        "document_version": {
+          "pattern": "^[A-Za-z0-9._:-]{1,128}$",
+          "title": "Document Version",
+          "type": "string"
+        },
+        "block_id": {
+          "pattern": "^[A-Za-z0-9._:-]{1,128}$",
+          "title": "Block Id",
+          "type": "string"
+        },
+        "text": {
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "version",
+        "run_id",
+        "attempt_id",
+        "kind",
+        "evidence_id",
+        "document_version",
+        "block_id",
+        "text"
+      ],
+      "title": "Evidence",
+      "type": "object"
+    },
+    "Read": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "const": "read_document_sections",
+          "title": "Name",
+          "type": "string"
+        },
+        "section_id": {
+          "pattern": "^[A-Za-z0-9._:-]{1,128}$",
+          "title": "Section Id",
+          "type": "string"
+        }
+      },
+      "required": ["name", "section_id"],
+      "title": "Read",
+      "type": "object"
+    },
+    "Run": {
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "const": "1",
+          "title": "Version",
+          "type": "string"
+        },
+        "run_id": {
+          "pattern": "^[A-Za-z0-9._:-]{1,128}$",
+          "title": "Run Id",
+          "type": "string"
+        },
+        "attempt_id": {
+          "pattern": "^[A-Za-z0-9._:-]{1,128}$",
+          "title": "Attempt Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "run",
+          "title": "Kind",
+          "type": "string"
+        },
+        "user_id": {
+          "pattern": "^[A-Za-z0-9._:-]{1,128}$",
+          "title": "User Id",
+          "type": "string"
+        },
+        "project_id": {
+          "pattern": "^[A-Za-z0-9._:-]{1,128}$",
+          "title": "Project Id",
+          "type": "string"
+        },
+        "conversation_id": {
+          "pattern": "^[A-Za-z0-9._:-]{1,128}$",
+          "title": "Conversation Id",
+          "type": "string"
+        },
+        "revision": {
+          "pattern": "^[A-Za-z0-9._:-]{1,128}$",
+          "title": "Revision",
+          "type": "string"
+        },
+        "question": {
+          "minLength": 1,
+          "title": "Question",
+          "type": "string"
+        }
+      },
+      "required": [
+        "version",
+        "run_id",
+        "attempt_id",
+        "kind",
+        "user_id",
+        "project_id",
+        "conversation_id",
+        "revision",
+        "question"
+      ],
+      "title": "Run",
+      "type": "object"
+    },
+    "Search": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "const": "search_project_documents",
+          "title": "Name",
+          "type": "string"
+        },
+        "query": {
+          "minLength": 1,
+          "title": "Query",
+          "type": "string"
+        }
+      },
+      "required": ["name", "query"],
+      "title": "Search",
+      "type": "object"
+    },
+    "Tool": {
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "const": "1",
+          "title": "Version",
+          "type": "string"
+        },
+        "run_id": {
+          "pattern": "^[A-Za-z0-9._:-]{1,128}$",
+          "title": "Run Id",
+          "type": "string"
+        },
+        "attempt_id": {
+          "pattern": "^[A-Za-z0-9._:-]{1,128}$",
+          "title": "Attempt Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "tool",
+          "title": "Kind",
+          "type": "string"
+        },
+        "request_id": {
+          "pattern": "^[A-Za-z0-9._:-]{1,128}$",
+          "title": "Request Id",
+          "type": "string"
+        },
+        "args": {
+          "discriminator": {
+            "mapping": {
+              "read_document_sections": "#/$defs/Read",
+              "search_project_documents": "#/$defs/Search"
+            },
+            "propertyName": "name"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/Search"
+            },
+            {
+              "$ref": "#/$defs/Read"
+            }
+          ],
+          "title": "Args"
+        }
+      },
+      "required": [
+        "version",
+        "run_id",
+        "attempt_id",
+        "kind",
+        "request_id",
+        "args"
+      ],
+      "title": "Tool",
+      "type": "object"
+    }
+  },
+  "discriminator": {
+    "mapping": {
+      "attempt": "#/$defs/Attempt",
+      "cancel": "#/$defs/Cancel",
+      "error": "#/$defs/Error",
+      "event": "#/$defs/Event",
+      "evidence": "#/$defs/Evidence",
+      "run": "#/$defs/Run",
+      "tool": "#/$defs/Tool"
+    },
+    "propertyName": "kind"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/Run"
+    },
+    {
+      "$ref": "#/$defs/Attempt"
+    },
+    {
+      "$ref": "#/$defs/Evidence"
+    },
+    {
+      "$ref": "#/$defs/Tool"
+    },
+    {
+      "$ref": "#/$defs/Event"
+    },
+    {
+      "$ref": "#/$defs/Error"
+    },
+    {
+      "$ref": "#/$defs/Cancel"
+    }
+  ]
+}

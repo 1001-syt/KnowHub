@@ -1,0 +1,36 @@
+{
+  "admin": {
+    "system": "admin",
+    "active": true,
+    "projects": {}
+  },
+  "lead": {
+    "system": "user",
+    "active": true,
+    "projects": {
+      "A": "owner",
+      "B": "member"
+    }
+  },
+  "reader": {
+    "system": "user",
+    "active": true,
+    "projects": {
+      "A": "member"
+    }
+  },
+  "leadB": {
+    "system": "user",
+    "active": true,
+    "projects": {
+      "B": "owner"
+    }
+  },
+  "disabled": {
+    "system": "user",
+    "active": false,
+    "projects": {
+      "A": "member"
+    }
+  }
+}

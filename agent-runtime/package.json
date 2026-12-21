@@ -1,0 +1,19 @@
+{
+  "name": "@knowhub/agent-runtime",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node ../node_modules/typescript/bin/tsc",
+    "start": "node dist/main.js",
+    "typecheck": "node ../node_modules/typescript/bin/tsc --noEmit",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@earendil-works/pi-agent-core": "1.10.0",
+    "@earendil-works/pi-ai": "1.10.0",
+    "zod": "4"
+  },
+  "devDependencies": {
+    "@types/node": "24"
+  }
+}

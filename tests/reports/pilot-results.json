@@ -1,0 +1,1452 @@
+[
+  {
+    "id": 1,
+    "seconds": 2.1,
+    "project": 1,
+    "content": [
+      {
+        "refs": [
+          "8dcaae33f9294453950e7007c31530cd"
+        ],
+        "text": "后端采用 FastAPI 提供 Python API，并通过 SQLModel 进行 SQL 数据库交互（ORM），使用的数据库是 PostgreSQL。"
+      },
+      {
+        "refs": [
+          "8dcaae33f9294453950e7007c31530cd",
+          "58c7385b1eb146b3b3fc8e81b02e6fcf"
+        ],
+        "text": "数据校验和配置管理由 Pydantic 负责，并由 FastAPI 使用；release notes 也提到已为数据库模型和输入数据添加 max_length 校验。"
+      },
+      {
+        "refs": [
+          "cda84d9508bc41e2b1274a073d7fcd87",
+          "4c4292d0379143569b64d309eb27fa56"
+        ],
+        "text": "数据模型与数据表在 ./backend/app/models.py 中用 SQLModel 定义，API 端点在 ./backend/app/api/，CRUD 工具在 ./backend/app/crud.py；模型变更时需用 Alembic 生成并执行迁移。"
+      },
+      {
+        "refs": [
+          "e4395a1e9b7947f7b9047ed5523ed260",
+          "2bc87c30f43044a3a63cdc25d8eedd39",
+          "69a4060a0c9644b29dc76ca3a91270d4"
+        ],
+        "text": "部署时通过 DATABASE_URL 连接 PostgreSQL，Neon、Supabase 集成会自动配置该密钥，也可手动配置；本地开发则通过 Docker Compose 启动 PostgreSQL 并运行 prestart.sh 准备数据库。"
+      }
+    ],
+    "sources": {
+      "8dcaae33f9294453950e7007c31530cd": {
+        "path": "README.md",
+        "lines": [
+          8
+        ]
+      },
+      "58c7385b1eb146b3b3fc8e81b02e6fcf": {
+        "path": "release-notes.md",
+        "lines": [
+          624
+        ]
+      },
+      "cda84d9508bc41e2b1274a073d7fcd87": {
+        "path": "backend/README.md",
+        "lines": [
+          28,
+          30,
+          32
+        ]
+      },
+      "4c4292d0379143569b64d309eb27fa56": {
+        "path": "backend/README.md",
+        "lines": [
+          93,
+          95,
+          97,
+          101,
+          105,
+          109,
+          113,
+          115,
+          119
+        ]
+      },
+      "e4395a1e9b7947f7b9047ed5523ed260": {
+        "path": "deployment.md",
+        "lines": [
+          5,
+          7,
+          9
+        ]
+      },
+      "2bc87c30f43044a3a63cdc25d8eedd39": {
+        "path": "deployment.md",
+        "lines": [
+          58,
+          60,
+          63,
+          65,
+          69,
+          71,
+          73
+        ]
+      },
+      "69a4060a0c9644b29dc76ca3a91270d4": {
+        "path": "backend/README.md",
+        "lines": [
+          8,
+          10,
+          12,
+          14,
+          18,
+          20,
+          26
+        ]
+      }
+    }
+  },
+  {
+    "id": 2,
+    "seconds": 2.585,
+    "project": 1,
+    "content": [
+      {
+        "refs": [
+          "f00e6b2fb27b4e0cb05ab50be0dc7ec4",
+          "db1c1873bf39464c82aba84dbcb1a1ed",
+          "26857a58231f45e88ba92d3191b1730c"
+        ],
+        "text": "前端需在 `frontend` 目录执行 `bun run build` 构建，产物输出到 `backend/app/frontend`，再由 FastAPI 通过 http://localhost:8000 提供，前后端同域；前端改动后需重新构建。"
+      },
+      {
+        "refs": [
+          "b7ac1821c0694ed6b7e685b7d86a23bd"
+        ],
+        "text": "部署方面，`backend` Docker 镜像会在构建阶段构建前端，因此服务器无需 Bun 或预构建前端文件；`compose.deploy.yml` 在共享 `compose.yml` 基础上增加 HTTPS 与自动证书处理。"
+      },
+      {
+        "refs": [
+          "406487fd84044bf5af544acb0713722f",
+          "0c5095ac26464b6280c7a2e36dc4c2eb",
+          "99928cc037fe47f7903b51ea7945e4ac"
+        ],
+        "text": "持续部署工作流会在推送到 `master` 或手动触发时安装并将前端构建到 `backend/app/frontend`，执行 `backend/scripts/prestart.sh` 完成数据库迁移并创建首个超级用户，再用 `uv run fastapi deploy` 部署；部署环境变量中包含 `FRONTEND_HOST`（应用公开 URL）。"
+      },
+      {
+        "refs": [
+          "fe543557b58b4c28b4372afa2970a37b",
+          "c23e132cf9a64299a60293fc6b6e6950",
+          "9cd7d4d9f47141ccb904c62d55eaf0c5"
+        ],
+        "text": "通过 Docker Compose 运行后端与已构建前端时，应用由 FastAPI 同时提供前端与 API，访问 http://localhost:8000；本地开发时前端则运行在 Vite 开发服务器 http://localhost:5173，使用 `frontend/.env` 中配置的后端地址。"
+      },
+      {
+        "refs": [
+          "9e1aa0f92e35429cbc6a1535cccce82c"
+        ],
+        "text": "默认情况下，已构建前端与 FastAPI 应用同源；`VITE_API_URL` 可在运行 Vite 开发服务器时指向远程 API。"
+      },
+      {
+        "refs": [
+          "c0c5e2481f2a43b2b9543e1c79b3f810",
+          "1805edd4fe2347269b572c718201a4cd",
+          "b7ac1821c0694ed6b7e685b7d86a23bd"
+        ],
+        "text": "历史记录显示前端提供方式曾调整：早期版本采用 Nginx 自定义配置的独立前端 Docker 构建，另有 PR 更新了生产环境前端构建上下文并重命名 Compose 文件；当前文档描述的是前端由 FastAPI 提供且由后端镜像构建。"
+      }
+    ],
+    "sources": {
+      "f00e6b2fb27b4e0cb05ab50be0dc7ec4": {
+        "path": "development.md",
+        "lines": [
+          45,
+          47,
+          49,
+          53
+        ]
+      },
+      "db1c1873bf39464c82aba84dbcb1a1ed": {
+        "path": "README.md",
+        "lines": [
+          8
+        ]
+      },
+      "26857a58231f45e88ba92d3191b1730c": {
+        "path": "frontend/README.md",
+        "lines": [
+          9,
+          11,
+          13,
+          18,
+          20,
+          22,
+          24
+        ]
+      },
+      "b7ac1821c0694ed6b7e685b7d86a23bd": {
+        "path": "deployment-docker-compose.md",
+        "lines": [
+          50,
+          52,
+          59,
+          61
+        ]
+      },
+      "406487fd84044bf5af544acb0713722f": {
+        "path": "deployment.md",
+        "lines": [
+          45,
+          47,
+          49,
+          51,
+          56
+        ]
+      },
+      "0c5095ac26464b6280c7a2e36dc4c2eb": {
+        "path": "deployment.md",
+        "lines": [
+          58,
+          60,
+          63,
+          65,
+          69,
+          71,
+          73
+        ]
+      },
+      "99928cc037fe47f7903b51ea7945e4ac": {
+        "path": "deployment.md",
+        "lines": [
+          13,
+          15,
+          17,
+          21,
+          23,
+          27
+        ]
+      },
+      "fe543557b58b4c28b4372afa2970a37b": {
+        "path": "development.md",
+        "lines": [
+          55,
+          57,
+          59,
+          64,
+          66,
+          68,
+          70,
+          72,
+          74,
+          76,
+          78
+        ]
+      },
+      "c23e132cf9a64299a60293fc6b6e6950": {
+        "path": "backend/README.md",
+        "lines": [
+          40,
+          42,
+          44,
+          49
+        ]
+      },
+      "9cd7d4d9f47141ccb904c62d55eaf0c5": {
+        "path": "development.md",
+        "lines": [
+          3,
+          5,
+          7,
+          9,
+          13,
+          15,
+          20,
+          22,
+          26,
+          28,
+          33,
+          35,
+          37,
+          39,
+          41,
+          43
+        ]
+      },
+      "9e1aa0f92e35429cbc6a1535cccce82c": {
+        "path": "frontend/README.md",
+        "lines": [
+          72,
+          74,
+          76,
+          80
+        ]
+      },
+      "c0c5e2481f2a43b2b9543e1c79b3f810": {
+        "path": "release-notes.md",
+        "lines": [
+          827
+        ]
+      },
+      "1805edd4fe2347269b572c718201a4cd": {
+        "path": "release-notes.md",
+        "lines": [
+          251
+        ]
+      }
+    }
+  },
+  {
+    "id": 3,
+    "seconds": 3.214,
+    "project": 1,
+    "content": [
+      {
+        "refs": [
+          "e574d533a4904696a6b14ca5b9d67d89",
+          "9aacc11ed8804e9687d3f378e23ccb46"
+        ],
+        "text": "本地开发中，用 Docker Compose 启动 PostgreSQL 和 Mailpit 这两个支撑服务：docker compose up -d db mailpit。"
+      },
+      {
+        "refs": [
+          "9aacc11ed8804e9687d3f378e23ccb46"
+        ],
+        "text": "本地开发中，FastAPI 后端和 Vite 前端开发服务器都在主机上运行：先在后端目录执行 uv sync、uv run bash scripts/prestart.sh，再运行 uv run fastapi dev（http://localhost:8000）；另开终端在项目根目录执行 bun install 与 bun run dev（http://localhost:5173）。"
+      },
+      {
+        "refs": [
+          "1c126a301742434abaee9554a9f78a88",
+          "830bd7f67cc14c3cbdf3cca6d5de5a89"
+        ],
+        "text": "本地开发所用的 .env 中主机名使用 localhost，供本机进程访问；Docker Compose 会用服务名覆盖数据库和 SMTP 主机名，因此主机上运行的后端可通过 localhost:1025 连接 Mailpit，捕获的邮件可在 http://localhost:8025 查看。"
+      },
+      {
+        "refs": [
+          "e574d533a4904696a6b14ca5b9d67d89",
+          "9aacc11ed8804e9687d3f378e23ccb46"
+        ],
+        "text": "backend/README.md 的本地开发说明只提到后端本地运行并连接 Docker Compose 中的 PostgreSQL，启动的是 db 与 mailpit 两个服务，未单独说明 Mailpit 之外的其它服务；这与 development.md 中「PostgreSQL 与 Mailpit 走 Compose，FastAPI 与 Vite 本地运行」的说法一致。"
+      },
+      {
+        "refs": [
+          "bf468ea1e4a64e38af3a2dc60c69d469",
+          "b707dc28e24142a7b6c5eb41d375bb7c"
+        ],
+        "text": "另一种可选模式是整栈 Docker Compose：通过 docker compose run --rm backend bash scripts/prestart.sh 与 docker compose watch 运行后端与已构建前端，前端与 API 均由 FastAPI 提供在 http://localhost:8000，此时需先停掉本地 FastAPI 服务器，因为两者都占用 8000 端口。"
+      },
+      {
+        "refs": [
+          "8273ded5db1349739250f8f72e349e4e"
+        ],
+        "text": "release-notes.md 提到，Docker Compose 中的后端和前端现在监听与本地开发服务器相同的端口，因此可以停掉 Compose 服务、改为运行本地开发服务器而无需修改前端配置。"
+      },
+      {
+        "refs": [
+          "6be343d834a94ed5b68ffbecfaad58d2",
+          "1ed4a1f63a3649308994bd55a3bea7cd"
+        ],
+        "text": "compose.override.yml 提供本地开发设置（端口发布、源码同步、自动重建镜像、后端重载），由 Docker Compose 自动叠加在 compose.yml 之上；后端容器可通过 docker compose exec backend bash 进入。"
+      },
+      {
+        "refs": [
+          "985b92c489094970a337f8bcb8086ce3"
+        ],
+        "text": "现有资料未说明除 PostgreSQL、Mailpit、后端与前端之外（如 compose.override.yml 中出现的 playwright 服务）各服务在本地开发默认流程中的启停方式。"
+      }
+    ],
+    "sources": {
+      "e574d533a4904696a6b14ca5b9d67d89": {
+        "path": "backend/README.md",
+        "lines": [
+          8,
+          10,
+          12,
+          14,
+          18,
+          20,
+          26
+        ]
+      },
+      "9aacc11ed8804e9687d3f378e23ccb46": {
+        "path": "development.md",
+        "lines": [
+          3,
+          5,
+          7,
+          9,
+          13,
+          15,
+          20,
+          22,
+          26,
+          28,
+          33,
+          35,
+          37,
+          39,
+          41,
+          43
+        ]
+      },
+      "1c126a301742434abaee9554a9f78a88": {
+        "path": "development.md",
+        "lines": [
+          100,
+          102,
+          104
+        ]
+      },
+      "830bd7f67cc14c3cbdf3cca6d5de5a89": {
+        "path": "development.md",
+        "lines": [
+          80,
+          82
+        ]
+      },
+      "bf468ea1e4a64e38af3a2dc60c69d469": {
+        "path": "development.md",
+        "lines": [
+          55,
+          57,
+          59,
+          64,
+          66,
+          68,
+          70,
+          72,
+          74,
+          76,
+          78
+        ]
+      },
+      "b707dc28e24142a7b6c5eb41d375bb7c": {
+        "path": "backend/README.md",
+        "lines": [
+          40,
+          42,
+          44,
+          49
+        ]
+      },
+      "8273ded5db1349739250f8f72e349e4e": {
+        "path": "release-notes.md",
+        "lines": [
+          548,
+          550
+        ]
+      },
+      "6be343d834a94ed5b68ffbecfaad58d2": {
+        "path": "development.md",
+        "lines": [
+          84,
+          86,
+          88,
+          90,
+          92,
+          94,
+          96
+        ]
+      },
+      "1ed4a1f63a3649308994bd55a3bea7cd": {
+        "path": "backend/README.md",
+        "lines": [
+          51,
+          53,
+          55,
+          57
+        ]
+      },
+      "985b92c489094970a337f8bcb8086ce3": {
+        "path": "frontend/README.md",
+        "lines": [
+          26,
+          28,
+          30,
+          42
+        ]
+      }
+    }
+  },
+  {
+    "id": 4,
+    "seconds": 2.231,
+    "project": 1,
+    "content": [
+      {
+        "refs": [
+          "fd08880a47c94fe7b9a93bda07f89f83",
+          "2807d78a4646462f9b7fc46276b7c51e"
+        ],
+        "text": "本地开发文档为项目根目录的 development.md，内容包括本地 FastAPI 与 Vite 工作流、Docker Compose 服务、.env 配置等；README 的 Development 章节即指向该文件。"
+      },
+      {
+        "refs": [
+          "91ed58ea1f41498d90738f95a3a6e96c",
+          "bd4ad3f057194c238c586abed15d2103",
+          "1c550ccfce1041af9f2c3a0785924369"
+        ],
+        "text": "前端文档为 frontend/README.md，README 的 Frontend Development 章节指向该文件，其中包含 Quick Start、依赖安装与启动命令、手动生成前端客户端等说明。"
+      },
+      {
+        "refs": [
+          "79ee3e7cf57349a3b2b1f5e9744e8056",
+          "8ccf52d05f5c4ad994a925ac48487eb9",
+          "1c550ccfce1041af9f2c3a0785924369"
+        ],
+        "text": "API 文档为 FastAPI 自动生成的 Swagger UI，本地开发地址是 http://localhost:8000/docs；后端 API 本身为 http://localhost:8000。backend/README.md 也有相同说明，另提到可在 http://localhost:8000/api/v1/openapi.json 获取 OpenAPI JSON 以重新生成前端客户端。"
+      },
+      {
+        "refs": [
+          "79ee3e7cf57349a3b2b1f5e9744e8056"
+        ],
+        "text": "“交互文档”在现有资料中未见单独命名；与交互式 API 文档对应的是 Swagger UI（http://localhost:8000/docs）。"
+      },
+      {
+        "refs": [
+          "79ee3e7cf57349a3b2b1f5e9744e8056",
+          "8ccf52d05f5c4ad994a925ac48487eb9"
+        ],
+        "text": "本地开发时 Docker Compose 只运行 PostgreSQL 和 Mailpit（docker compose up -d db mailpit），FastAPI 与 Vite 开发服务器在主机本地运行；前端开发服务器为 http://localhost:5173，并配置为连接 http://localhost:8000 的后端。"
+      },
+      {
+        "refs": [
+          "60528c3242fa4618b7a61fe4feefe90b",
+          "fbe75881c1c046f08987525c8c0d6b7f"
+        ],
+        "text": "若用 Docker Compose 运行整套服务（docker compose watch），前后端由 FastAPI 统一在 http://localhost:8000 提供，Swagger 文档仍在 /docs，另有 Adminer（8080）、Traefik UI（8090）和 Mailpit（8025）。"
+      }
+    ],
+    "sources": {
+      "fd08880a47c94fe7b9a93bda07f89f83": {
+        "path": "README.md",
+        "lines": [
+          76,
+          78,
+          80
+        ]
+      },
+      "2807d78a4646462f9b7fc46276b7c51e": {
+        "path": "development.md",
+        "lines": [
+          1
+        ]
+      },
+      "91ed58ea1f41498d90738f95a3a6e96c": {
+        "path": "README.md",
+        "lines": [
+          66,
+          68
+        ]
+      },
+      "bd4ad3f057194c238c586abed15d2103": {
+        "path": "frontend/README.md",
+        "lines": [
+          9,
+          11,
+          13,
+          18,
+          20,
+          22,
+          24
+        ]
+      },
+      "1c550ccfce1041af9f2c3a0785924369": {
+        "path": "frontend/README.md",
+        "lines": [
+          56,
+          58,
+          64,
+          68,
+          70
+        ]
+      },
+      "79ee3e7cf57349a3b2b1f5e9744e8056": {
+        "path": "development.md",
+        "lines": [
+          3,
+          5,
+          7,
+          9,
+          13,
+          15,
+          20,
+          22,
+          26,
+          28,
+          33,
+          35,
+          37,
+          39,
+          41,
+          43
+        ]
+      },
+      "8ccf52d05f5c4ad994a925ac48487eb9": {
+        "path": "backend/README.md",
+        "lines": [
+          8,
+          10,
+          12,
+          14,
+          18,
+          20,
+          26
+        ]
+      },
+      "60528c3242fa4618b7a61fe4feefe90b": {
+        "path": "development.md",
+        "lines": [
+          55,
+          57,
+          59,
+          64,
+          66,
+          68,
+          70,
+          72,
+          74,
+          76,
+          78
+        ]
+      },
+      "fbe75881c1c046f08987525c8c0d6b7f": {
+        "path": "backend/README.md",
+        "lines": [
+          40,
+          42,
+          44,
+          49
+        ]
+      }
+    }
+  },
+  {
+    "id": 5,
+    "seconds": 2.849,
+    "project": 1,
+    "content": [
+      {
+        "refs": [
+          "3be3cf6aa32c4ab5a66cf8a14ebbe573",
+          "500e2d9f59044cfc98d8392156e6a84c"
+        ],
+        "text": "从 `backend` 目录启动本地 FastAPI 开发服务器前，先用 Docker Compose 启动 PostgreSQL 和 Mailpit；命令为：在项目根目录运行 `docker compose up -d db mailpit`，再进入 `backend` 目录依次运行 `uv sync`、`uv run bash scripts/prestart.sh`、`uv run fastapi dev`。"
+      },
+      {
+        "refs": [
+          "500e2d9f59044cfc98d8392156e6a84c",
+          "d40f1bc4c00345348f209783c9ae03c3"
+        ],
+        "text": "启动后，后端 API 位于 http://localhost:8000，Swagger UI 文档位于 http://localhost:8000/docs；本地后端连接的 Mailpit 位于 localhost:1025，界面位于 http://localhost:8025。"
+      },
+      {
+        "refs": [
+          "572b4d3dec6e4950949a6767c2535ff3"
+        ],
+        "text": "后端命令需在 `./backend/` 目录下用 `uv run` 执行，Python 解释器路径为项目根目录的 `.venv/bin/python`。"
+      }
+    ],
+    "sources": {
+      "3be3cf6aa32c4ab5a66cf8a14ebbe573": {
+        "path": "development.md",
+        "lines": [
+          3,
+          5,
+          7,
+          9,
+          13,
+          15,
+          20,
+          22,
+          26,
+          28,
+          33,
+          35,
+          37,
+          39,
+          41,
+          43
+        ]
+      },
+      "500e2d9f59044cfc98d8392156e6a84c": {
+        "path": "backend/README.md",
+        "lines": [
+          8,
+          10,
+          12,
+          14,
+          18,
+          20,
+          26
+        ]
+      },
+      "d40f1bc4c00345348f209783c9ae03c3": {
+        "path": "development.md",
+        "lines": [
+          80,
+          82
+        ]
+      },
+      "572b4d3dec6e4950949a6767c2535ff3": {
+        "path": "backend/README.md",
+        "lines": [
+          28,
+          30,
+          32
+        ]
+      }
+    }
+  },
+  {
+    "id": 6,
+    "seconds": 1.927,
+    "project": 1,
+    "content": [
+      {
+        "refs": [
+          "4a08e5a7b58d4c75bdc07eb4eaa85492"
+        ],
+        "text": "按照 backend/README.md 的 General Workflow，新增或修改数据模型与 SQL 表在 `./backend/app/models.py`，API 端点在 `./backend/app/api/`，CRUD（Create、Read、Update、Delete）工具函数在 `./backend/app/crud.py`；后端命令从 `./backend/` 用 `uv run` 执行。"
+      },
+      {
+        "refs": [
+          "c3a68484ce224f548b9ac83115ab3216",
+          "e646de422fc74addafe2e00fba81cb0f"
+        ],
+        "text": "模型变更后需要生成数据库迁移：backend/README.md 的 Migrations 一节说明，Alembic 已配置为从 `./backend/app/models.py` 导入 SQLModel 模型，每次修改模型后要用 `uv run alembic revision --autogenerate -m \"...\"` 创建 revision，并用 `uv run alembic upgrade head` 应用；若不使用迁移，可改为在 `./backend/app/core/db.py` 取消注释 `SQLModel.metadata.create_all(engine)` 并注释 `scripts/prestart.sh` 中的 alembic upgrade 那行。"
+      },
+      {
+        "refs": [
+          "36b7e784d81c43188c20a2a58271df43",
+          "116106c5dfba45978e4dcdee88adc1c6"
+        ],
+        "text": "release-notes.md 提到，新增 generic 的 \"Items\" 模型、crud utils、endpoints 与测试是为了便于复制改写成新功能（PR #14）；较新的记录还列出 \"Refactor DB sessions to use dependencies with yield\" 并 \"Refactor dependencies, security, CRUD, models, schemas, etc.\"（PR #553 相关条目），但均为历史变更说明，未给出当前文件位置。"
+      }
+    ],
+    "sources": {
+      "4a08e5a7b58d4c75bdc07eb4eaa85492": {
+        "path": "backend/README.md",
+        "lines": [
+          28,
+          30,
+          32
+        ]
+      },
+      "c3a68484ce224f548b9ac83115ab3216": {
+        "path": "backend/README.md",
+        "lines": [
+          93,
+          95,
+          97,
+          101,
+          105,
+          109,
+          113,
+          115,
+          119
+        ]
+      },
+      "e646de422fc74addafe2e00fba81cb0f": {
+        "path": "backend/README.md",
+        "lines": [
+          121,
+          125
+        ]
+      },
+      "36b7e784d81c43188c20a2a58271df43": {
+        "path": "release-notes.md",
+        "lines": [
+          987
+        ]
+      },
+      "116106c5dfba45978e4dcdee88adc1c6": {
+        "path": "release-notes.md",
+        "lines": [
+          827
+        ]
+      }
+    }
+  },
+  {
+    "id": 7,
+    "seconds": 2.098,
+    "project": 1,
+    "content": [
+      {
+        "refs": [
+          "b228708327fd4d7eb75733c73a85b3d7",
+          "4a7e3ac8fc594454ac2c2e194868cb2a",
+          "a8c46cab7c0f445386195db7a48c97ce"
+        ],
+        "text": "前端开发使用 Bun 作为包管理器（requirements 仅列出 Bun）；在项目根目录执行 `bun install` 安装依赖，再用 `bun run dev` 启动 Vite 开发服务器，随后在浏览器打开 http://localhost:5173/。"
+      },
+      {
+        "refs": [
+          "4a7e3ac8fc594454ac2c2e194868cb2a",
+          "db05305d45684820935e2d19b393621d"
+        ],
+        "text": "若要让 FastAPI 提供构建后的前端，需在 `frontend` 目录执行 `bun run build`，构建产物写入 `backend/app/frontend`，并通过 http://localhost:8000 访问；前端改动后需重新构建。"
+      },
+      {
+        "refs": [
+          "a8c46cab7c0f445386195db7a48c97ce",
+          "5fb3e5f86e71419fa35d5272aa23edbf"
+        ],
+        "text": "本地开发时前端开发服务器默认指向 `http://localhost:8000` 的后端（配置在 `frontend/.env`）；如需指向远程 API，可在 `frontend/.env` 中设置 `VITE_API_URL`。"
+      },
+      {
+        "refs": [
+          "4a7e3ac8fc594454ac2c2e194868cb2a",
+          "f9b20b8a2a9042b5ae0362a9ccfa5a6c",
+          "01a0a94d61ef421a869c4e0f45379926"
+        ],
+        "text": "其他可用命令见 `frontend/package.json`，例如生成客户端 `bun run generate-client`、用 `bunx playwright test` 运行端到端测试。"
+      }
+    ],
+    "sources": {
+      "b228708327fd4d7eb75733c73a85b3d7": {
+        "path": "frontend/README.md",
+        "lines": [
+          5,
+          7
+        ]
+      },
+      "4a7e3ac8fc594454ac2c2e194868cb2a": {
+        "path": "frontend/README.md",
+        "lines": [
+          9,
+          11,
+          13,
+          18,
+          20,
+          22,
+          24
+        ]
+      },
+      "a8c46cab7c0f445386195db7a48c97ce": {
+        "path": "development.md",
+        "lines": [
+          3,
+          5,
+          7,
+          9,
+          13,
+          15,
+          20,
+          22,
+          26,
+          28,
+          33,
+          35,
+          37,
+          39,
+          41,
+          43
+        ]
+      },
+      "db05305d45684820935e2d19b393621d": {
+        "path": "development.md",
+        "lines": [
+          45,
+          47,
+          49,
+          53
+        ]
+      },
+      "5fb3e5f86e71419fa35d5272aa23edbf": {
+        "path": "frontend/README.md",
+        "lines": [
+          72,
+          74,
+          76,
+          80
+        ]
+      },
+      "f9b20b8a2a9042b5ae0362a9ccfa5a6c": {
+        "path": "frontend/README.md",
+        "lines": [
+          56,
+          58,
+          64,
+          68,
+          70
+        ]
+      },
+      "01a0a94d61ef421a869c4e0f45379926": {
+        "path": "frontend/README.md",
+        "lines": [
+          94,
+          96,
+          98,
+          103,
+          105,
+          109,
+          111,
+          115,
+          117,
+          121,
+          123
+        ]
+      }
+    }
+  },
+  {
+    "id": 8,
+    "seconds": 3.27,
+    "project": 1,
+    "content": [
+      {
+        "refs": [
+          "e5ddc33177f04e5fb91e68ce416ffd49",
+          "fe158bfdeae94626beadb8c6573b6e22",
+          "3f0f1d5329e6479394de068c1ff31075"
+        ],
+        "text": "可以用 Bun 作为前端包管理器。在 `frontend` 目录执行 `bun run build` 构建前端，构建产物会写入 `backend/app/frontend`，随后由 FastAPI 在 `http://localhost:8000` 提供。修改前端代码后需要重新构建。"
+      },
+      {
+        "refs": [
+          "236af16e4ef14e9bbd22fe695eb7c56b",
+          "8b37c2d968074a8ead2272500f5f6ee2"
+        ],
+        "text": "如果要在 Docker Compose 中同时运行后端和已构建的前端，可以先执行 `docker compose run --rm backend bash scripts/prestart.sh`，再执行 `docker compose watch`，然后打开 `http://localhost:8000`。启动前要先停止本地运行的 FastAPI 服务，因为两者都使用 `8000` 端口。"
+      },
+      {
+        "refs": [
+          "2382973b6a7d4d80bb3ee6d00d0cc2e3"
+        ],
+        "text": "默认情况下，构建后的前端与 FastAPI 应用同源。只有在运行 Vite 开发服务器时，才可以通过在 `frontend/.env` 中设置 `VITE_API_URL` 来指定远程 API。"
+      }
+    ],
+    "sources": {
+      "e5ddc33177f04e5fb91e68ce416ffd49": {
+        "path": "frontend/README.md",
+        "lines": [
+          9,
+          11,
+          13,
+          18,
+          20,
+          22,
+          24
+        ]
+      },
+      "fe158bfdeae94626beadb8c6573b6e22": {
+        "path": "development.md",
+        "lines": [
+          45,
+          47,
+          49,
+          53
+        ]
+      },
+      "3f0f1d5329e6479394de068c1ff31075": {
+        "path": "frontend/README.md",
+        "lines": [
+          5,
+          7
+        ]
+      },
+      "236af16e4ef14e9bbd22fe695eb7c56b": {
+        "path": "development.md",
+        "lines": [
+          55,
+          57,
+          59,
+          64,
+          66,
+          68,
+          70,
+          72,
+          74,
+          76,
+          78
+        ]
+      },
+      "8b37c2d968074a8ead2272500f5f6ee2": {
+        "path": "backend/README.md",
+        "lines": [
+          40,
+          42,
+          44,
+          49
+        ]
+      },
+      "2382973b6a7d4d80bb3ee6d00d0cc2e3": {
+        "path": "frontend/README.md",
+        "lines": [
+          72,
+          74,
+          76,
+          80
+        ]
+      }
+    }
+  },
+  {
+    "id": 9,
+    "seconds": 3.394,
+    "project": 1,
+    "content": [
+      {
+        "refs": [
+          "9c9398a4aeda47878228ce0ecf5b2005"
+        ],
+        "text": "在 FastAPI Cloud 中创建应用时，把 Application Directory（应用目录）设为 `backend`。"
+      },
+      {
+        "refs": [
+          "05f40fb5894b4834916fa04b33a884d4"
+        ],
+        "text": "创建应用后，再为应用配置必需的环境变量 `PROJECT_NAME`、`FIRST_SUPERUSER` 和 `FRONTEND_HOST`；其中 `FRONTEND_HOST` 填应用的公开 URL，例如生成的 `https://your-app.fastapicloud.dev` 或自定义域名。"
+      },
+      {
+        "refs": [
+          "9c9398a4aeda47878228ce0ecf5b2005"
+        ],
+        "text": "数据库连接按以下方式配置：通过 Neon 或 Supabase 集成连接 PostgreSQL，这两种集成会自动配置 `DATABASE_URL` 密钥；也可以使用其他 PostgreSQL 提供方，此时手动配置 `DATABASE_URL`。"
+      },
+      {
+        "refs": [
+          "98d252d3c0354cf8a35af24a4abbcb4d",
+          "2691f57212724dbbbbacd29be09a6ee6"
+        ],
+        "text": "需要把 `DATABASE_URL` 作为密钥配置，`SECRET_KEY` 和 `FIRST_SUPERUSER_PASSWORD` 也是必需密钥；`DATABASE_URL` 的值使用数据库提供方给出的连接 URL，而且该数据库必须能从 GitHub 托管运行器访问。"
+      },
+      {
+        "refs": [
+          "2691f57212724dbbbbacd29be09a6ee6"
+        ],
+        "text": "GitHub 仓库的 Actions 配置中也要添加变量 `PROJECT_NAME`、`FIRST_SUPERUSER` 和密钥 `DATABASE_URL`、`SECRET_KEY`、`FIRST_SUPERUSER_PASSWORD`，并使用与 FastAPI Cloud 中相同的值。"
+      },
+      {
+        "refs": [
+          "2691f57212724dbbbbacd29be09a6ee6",
+          "3da35285948b4347bb50f9e87a009bad"
+        ],
+        "text": "部署时，`.github/workflows/deploy.yml` 会在部署前把前端构建到 `backend/app/frontend`，运行 `backend/scripts/prestart.sh` 来执行数据库迁移并创建第一个超级用户，然后执行 `uv run fastapi deploy`。"
+      }
+    ],
+    "sources": {
+      "9c9398a4aeda47878228ce0ecf5b2005": {
+        "path": "deployment.md",
+        "lines": [
+          5,
+          7,
+          9
+        ]
+      },
+      "05f40fb5894b4834916fa04b33a884d4": {
+        "path": "deployment.md",
+        "lines": [
+          13,
+          15,
+          17,
+          21,
+          23,
+          27
+        ]
+      },
+      "98d252d3c0354cf8a35af24a4abbcb4d": {
+        "path": "deployment.md",
+        "lines": [
+          29,
+          31,
+          33,
+          37,
+          39,
+          41
+        ]
+      },
+      "2691f57212724dbbbbacd29be09a6ee6": {
+        "path": "deployment.md",
+        "lines": [
+          58,
+          60,
+          63,
+          65,
+          69,
+          71,
+          73
+        ]
+      },
+      "3da35285948b4347bb50f9e87a009bad": {
+        "path": "deployment.md",
+        "lines": [
+          45,
+          47,
+          49,
+          51,
+          56
+        ]
+      }
+    }
+  },
+  {
+    "id": 10,
+    "seconds": 3.03,
+    "project": 1,
+    "content": [
+      {
+        "refs": [
+          "428c4e9655024a02b4cf01f88593f9c1"
+        ],
+        "text": "远程服务器的准备要求包括：远程服务器已就绪且可用；为应用域名以及需要暴露的支撑服务子域名（如 fastapi-project.example.com、adminer.fastapi-project.example.com）配置指向该服务器的 DNS 记录；在远程服务器上安装并配置 Docker Engine（不是 Docker Desktop）。"
+      },
+      {
+        "refs": [
+          "e2c077cfe7724131b94aab14b6c3a210",
+          "8e176b152b234254a4bcbcee04b36675"
+        ],
+        "text": "HTTPS 由 Traefik 处理：部署配置包含 Traefik，负责处理 HTTPS，并将入站流量路由到应用。README 的技术栈也列出 Traefik 作为带自动 HTTPS 的反向代理。"
+      },
+      {
+        "refs": [
+          "33abd457559a43b09463ccde106ce6b8",
+          "af28cdb900de4c4c96ea686fb8c1c25b"
+        ],
+        "text": "具体到 Compose 文件，compose.deploy.yml 为共享的 compose.yml 增加 HTTPS 和自动证书处理，部署时显式同时指定两个文件，从而排除 compose.override.yml 中的本地设置。"
+      },
+      {
+        "refs": [
+          "bf1ab8ac64ba4ea5a8f2d2f3ea7f8abe",
+          "4d427ae2552a473bb84b4f06834d0b88",
+          "10a2addc206048d184dd55ac1d76cc3c"
+        ],
+        "text": "应用侧也要补齐配置：设置应用域名、项目名、首个超级用户邮箱；生成数据库密码、令牌签名密钥、首个超级用户密码，使用带认证的邮件服务时还要设置 SMTP_PASSWORD；另外可配置 SMTP_HOST、SMTP_USER、EMAILS_FROM_EMAIL、SENTRY_DSN；不要将部署密钥放在 .env 中。"
+      },
+      {
+        "refs": [
+          "b2e5cf537bac427384a78cc74283f1d9",
+          "7d2a54da9d7a4464942850bf90bd9fda",
+          "f48063c537f942dbad31e646b13326e5"
+        ],
+        "text": "部署时还需把代码复制到服务器，例如用 rsync 排除 .git 和 .gitignore 中的文件；如果使用 GitHub Actions 部署，则需设置仓库变量 DOMAIN、PROJECT_NAME、FIRST_SUPERUSER 和对应的密钥，并安装自托管 runner。"
+      }
+    ],
+    "sources": {
+      "428c4e9655024a02b4cf01f88593f9c1": {
+        "path": "deployment-docker-compose.md",
+        "lines": [
+          5,
+          7
+        ]
+      },
+      "e2c077cfe7724131b94aab14b6c3a210": {
+        "path": "deployment-docker-compose.md",
+        "lines": [
+          1,
+          3
+        ]
+      },
+      "8e176b152b234254a4bcbcee04b36675": {
+        "path": "README.md",
+        "lines": [
+          8
+        ]
+      },
+      "33abd457559a43b09463ccde106ce6b8": {
+        "path": "deployment-docker-compose.md",
+        "lines": [
+          50,
+          52,
+          59,
+          61
+        ]
+      },
+      "af28cdb900de4c4c96ea686fb8c1c25b": {
+        "path": "development.md",
+        "lines": [
+          84,
+          86,
+          88,
+          90,
+          92,
+          94,
+          96
+        ]
+      },
+      "bf1ab8ac64ba4ea5a8f2d2f3ea7f8abe": {
+        "path": "deployment-docker-compose.md",
+        "lines": [
+          21,
+          23,
+          25,
+          31,
+          33
+        ]
+      },
+      "4d427ae2552a473bb84b4f06834d0b88": {
+        "path": "deployment-docker-compose.md",
+        "lines": [
+          38,
+          40,
+          42,
+          48
+        ]
+      },
+      "10a2addc206048d184dd55ac1d76cc3c": {
+        "path": "development.md",
+        "lines": [
+          100,
+          102,
+          104
+        ]
+      },
+      "b2e5cf537bac427384a78cc74283f1d9": {
+        "path": "deployment-docker-compose.md",
+        "lines": [
+          11,
+          13,
+          17
+        ]
+      },
+      "7d2a54da9d7a4464942850bf90bd9fda": {
+        "path": "deployment-docker-compose.md",
+        "lines": [
+          69,
+          71,
+          73,
+          77,
+          79,
+          83,
+          85,
+          87,
+          91
+        ]
+      },
+      "f48063c537f942dbad31e646b13326e5": {
+        "path": "deployment-docker-compose.md",
+        "lines": [
+          93,
+          95,
+          97,
+          103,
+          105,
+          107,
+          115
+        ]
+      }
+    }
+  },
+  {
+    "id": 11,
+    "seconds": 1.009,
+    "project": 1,
+    "content": [
+      {
+        "refs": [
+          "9dad9a23bf4c42bb92d22d82993fe79e"
+        ],
+        "text": "非团队成员提交的 PR 不允许修改 `pyproject.toml` 或 `uv.lock`，以避免供应链风险。如果希望新增依赖，应新建一个 GitHub Discussion 说明理由。"
+      },
+      {
+        "refs": [
+          "9dad9a23bf4c42bb92d22d82993fe79e"
+        ],
+        "text": "关于新增依赖的讨论与批准流程、以及由谁实际修改锁文件，现有资料未说明。"
+      }
+    ],
+    "sources": {
+      "9dad9a23bf4c42bb92d22d82993fe79e": {
+        "path": "CONTRIBUTING.md",
+        "lines": [
+          5,
+          7,
+          9,
+          11,
+          16
+        ]
+      }
+    }
+  },
+  {
+    "id": 12,
+    "seconds": 1.744,
+    "project": 1,
+    "content": [
+      {
+        "refs": [
+          "0f004d7ccbf8495bad7bf805b5082290",
+          "745345ef5a8240ec8baccc8dec39709f"
+        ],
+        "text": "“Latest Changes”中的一条重构记录写明：用 Mailpit 替换 Mailcatcher 用于本地邮件测试（PR #2436，由 @alejsdev 提交）。"
+      },
+      {
+        "refs": [
+          "72e27e3569184923b3967396fc3bf999",
+          "76bf5d17c7124178b3540a0e0a0ef4d9"
+        ],
+        "text": "README 的项目特性列表说明，本地开发期间的邮件测试使用 Mailpit；README 另有“Mailpit - Local Email Testing”小节。"
+      },
+      {
+        "refs": [
+          "4cf6975a424d4848bf56e6a698e68deb",
+          "5102d22c8601474ebdb1d9fe44fe188f"
+        ],
+        "text": "开发文档说明了当前 Mailpit 的用法：它捕获本地开发期间发送的邮件而不实际投递，本地后端连接 localhost:1025，Compose 后端连接 mailpit 服务，捕获的邮件可在 http://localhost:8025 查看；本地开发启动命令为 docker compose up -d db mailpit。"
+      },
+      {
+        "refs": [
+          "b2ad3a5553ca48c0b39820a077e18cc8"
+        ],
+        "text": "较早的记录显示，此前曾为本地邮件测试添加 Mailcatcher 的安装说明（PR #2038，由 @alejsdev 提交），这与当前“用 Mailpit 替换 Mailcatcher”的说法一致。"
+      },
+      {
+        "refs": [
+          "07b6d448270f4496ad796e3b16c7b87f",
+          "0f004d7ccbf8495bad7bf805b5082290"
+        ],
+        "text": "“Latest Changes”中还列有更新 README 以加入 Mailpit 和 React Email 的文档变更（PR #2452）以及重构邮件模板和组件样式的变更（PR #2451）；除替换工具名外，资料未说明具体配置改动或引入版本号。"
+      }
+    ],
+    "sources": {
+      "0f004d7ccbf8495bad7bf805b5082290": {
+        "path": "release-notes.md",
+        "lines": [
+          10,
+          12
+        ]
+      },
+      "745345ef5a8240ec8baccc8dec39709f": {
+        "path": "release-notes.md",
+        "lines": [
+          3
+        ]
+      },
+      "72e27e3569184923b3967396fc3bf999": {
+        "path": "README.md",
+        "lines": [
+          8
+        ]
+      },
+      "76bf5d17c7124178b3540a0e0a0ef4d9": {
+        "path": "README.md",
+        "lines": [
+          50,
+          52
+        ]
+      },
+      "4cf6975a424d4848bf56e6a698e68deb": {
+        "path": "development.md",
+        "lines": [
+          80,
+          82
+        ]
+      },
+      "5102d22c8601474ebdb1d9fe44fe188f": {
+        "path": "development.md",
+        "lines": [
+          3,
+          5,
+          7,
+          9,
+          13,
+          15,
+          20,
+          22,
+          26,
+          28,
+          33,
+          35,
+          37,
+          39,
+          41,
+          43
+        ]
+      },
+      "b2ad3a5553ca48c0b39820a077e18cc8": {
+        "path": "release-notes.md",
+        "lines": [
+          355,
+          357
+        ]
+      },
+      "07b6d448270f4496ad796e3b16c7b87f": {
+        "path": "release-notes.md",
+        "lines": [
+          17,
+          19
+        ]
+      }
+    }
+  },
+  {
+    "id": 13,
+    "seconds": 1.218,
+    "project": 1,
+    "content": [
+      {
+        "refs": [],
+        "text": "现有资料未说明"
+      }
+    ],
+    "sources": {}
+  },
+  {
+    "id": 14,
+    "seconds": 0.964,
+    "project": 2,
+    "content": [
+      {
+        "refs": [
+          "4b4823566366424a9544c9626067309b",
+          "719182c566ab4d66b7b5e88e44e21c99"
+        ],
+        "text": "关于星桥例会日期，现有资料存在冲突：交付说明写“例会定在周三”，会议纪要写“例会定在周五”。现有资料未说明孰为新旧，也未标注业务日期或版本替代关系。"
+      }
+    ],
+    "sources": {
+      "4b4823566366424a9544c9626067309b": {
+        "path": "guide.md",
+        "lines": [
+          1,
+          3,
+          5
+        ]
+      },
+      "719182c566ab4d66b7b5e88e44e21c99": {
+        "path": "notes.md",
+        "lines": [
+          1,
+          3,
+          5
+        ]
+      }
+    }
+  },
+  {
+    "id": 15,
+    "seconds": 0.983,
+    "project": 2,
+    "content": [
+      {
+        "refs": [
+          "ccc7050fa7104ad2b6debe3fdd3f239a",
+          "98c25706b81343d3a6a3a4182af1f2b0"
+        ],
+        "text": "现有两份资料对星桥的例会安排说法不一致：交付说明（guide.md）写例会定在周三，会议纪要（notes.md）写例会定在周五。"
+      },
+      {
+        "refs": [
+          "ccc7050fa7104ad2b6debe3fdd3f239a",
+          "98c25706b81343d3a6a3a4182af1f2b0"
+        ],
+        "text": "现有资料未说明这两份文件哪份更新：两者均未载明业务日期或版本替代关系，无法判定新旧。"
+      }
+    ],
+    "sources": {
+      "ccc7050fa7104ad2b6debe3fdd3f239a": {
+        "path": "guide.md",
+        "lines": [
+          1,
+          3,
+          5
+        ]
+      },
+      "98c25706b81343d3a6a3a4182af1f2b0": {
+        "path": "notes.md",
+        "lines": [
+          1,
+          3,
+          5
+        ]
+      }
+    }
+  }
+]
