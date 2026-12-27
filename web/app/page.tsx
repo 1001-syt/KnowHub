@@ -3,6 +3,7 @@ import Management from "./management";
 import { api } from "./client";
 import Guide from "./guide";
 import Members from "./members";
+import SourceManagement from "./source-management";
 import Documents from "./documents";
 import { useState, useEffect, useRef, type FormEvent } from "react";
 import {
@@ -333,6 +334,13 @@ export default function Page() {
             {selected.role === "owner" && (
               <Members
                 key={"members" + selected.id}
+                pid={selected.id}
+                expired={expired}
+              />
+            )}
+            {selected.role === "owner" && (
+              <SourceManagement
+                key={"sources" + selected.id}
                 pid={selected.id}
                 expired={expired}
               />

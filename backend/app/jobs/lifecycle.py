@@ -5,7 +5,7 @@ from secrets import token_hex
 from time import time_ns
 from uuid import uuid4
 
-from app.db.models import Attempt, Conversation, Job, Outbox
+from app.db.models import Attempt, Conversation, Job, Outbox, SourceRequest
 from app.domain.revisions import snapshot
 from sqlalchemy import func, select
 from sqlalchemy.dialects.mysql import insert
@@ -25,14 +25,14 @@ class Conflict(Exception):
 
 def submit(s, pid, uid, kind, key, cid=None):
     if (
-        kind not in {"answer", "import", "overview"}
+        kind not in {"answer", "import", "overview", "source"}
         or (kind == "answer") != (cid is not None)
         or not key.strip()
         or key != key.strip()
         or len(key) > 128
     ):
         raise Conflict
-    revision = snapshot(s, pid) if kind != "import" else None
+    revision = snapshot(s, pid) if kind not in ("import", "source") else None
     if cid is not None:
         conversation = s.get(Conversation, cid, with_for_update=True, populate_existing=True)
         if not conversation or (conversation.project_id, conversation.user_id) != (pid, uid):
@@ -141,6 +141,10 @@ def _end(s, job, state, reason=None, retry=False):
         s.get(Outbox, job.id).sent_at = None
     job.state = "queued" if retry else state
     job.reason = reason
+    if job.kind == "source" and not retry and state in ("failed", "cancelled"):
+        request = s.get(SourceRequest, job.id, with_for_update=True)
+        if request:
+            request.state = state
     if not retry and job.conversation_id is not None:
         conversation = s.get(Conversation, job.conversation_id)
         if conversation.active_job_id == job.id:
@@ -191,7 +195,7 @@ def reap(s):
         if min(attempt.lease_until, attempt.deadline) > at:
             continue
         reason = "hard_timeout" if attempt.deadline <= at else "lease_expired"
-        _end(s, job, "failed", reason)
+        _end(s, job, "failed", reason, retry=job.kind == "source" and job.attempts < MAX_ATTEMPTS)
         count += 1
     return count
 
@@ -199,7 +203,7 @@ def reap(s):
 def retry_timeout(s, jid):
     """Explicit retry after recovery. Never supersede another question."""
     original = s.get(Job, jid)
-    if not original:
+    if not original or original.kind == "source":  # automatically requeued by reap
         raise Conflict
     if original.kind != "import" and snapshot(s, original.project_id) != original.revision:
         raise Conflict

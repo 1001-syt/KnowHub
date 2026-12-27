@@ -7,7 +7,7 @@ from threading import Event, Thread
 from urllib.parse import quote
 
 from app.db.connection import database_url
-from app.jobs import answers, guides
+from app.jobs import answers, guides, source_import
 from app.jobs import lifecycle as jobs
 from app.jobs.failures import TRANSIENT, Failure
 from app.knowledge.publication import process
@@ -17,7 +17,12 @@ from sqlalchemy import create_engine
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import sessionmaker
 
-QUEUES = {"answer": "answers", "import": "documents", "overview": "documents"}
+QUEUES = {
+    "answer": "answers",
+    "import": "documents",
+    "overview": "documents",
+    "source": "documents",
+}
 MAX_ATTEMPTS = jobs.MAX_ATTEMPTS
 PUBLISHED = object()
 
@@ -126,5 +131,10 @@ def create_worker(handlers):
     return app
 
 
-HANDLERS = {"import": process, "answer": answers.run, "overview": guides.run}
+HANDLERS = {
+    "import": process,
+    "answer": answers.run,
+    "overview": guides.run,
+    "source": source_import.process,
+}
 app = create_worker(HANDLERS)

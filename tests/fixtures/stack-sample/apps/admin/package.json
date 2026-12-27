@@ -1,0 +1,12 @@
+{
+  "name": "@harbor/admin",
+  "dependencies": {
+    "react": "~19.0.1"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.0"
+  },
+  "scripts": {
+    "dev": "echo demo"
+  }
+}

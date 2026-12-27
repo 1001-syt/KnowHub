@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, type ChangeEvent } from "react";
 import { serviceError } from "./client";
+import ProjectImport from "./project-import";
 import dynamic from "next/dynamic";
 import {
   ReaderIcon,
@@ -245,6 +246,7 @@ export default function Documents({
         </h2>
         {owner && (
           <>
+            <strong>追加文档</strong>
             <label className="upload">
               <UploadIcon />
               选择文件
@@ -352,6 +354,7 @@ export default function Documents({
           </section>
         )
       )}
+      {owner && <ProjectImport key={pid} pid={pid} expired={expired} />}
       <div className="shelf">
         <nav aria-label="文档目录">
           <input

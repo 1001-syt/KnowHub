@@ -12,7 +12,14 @@ async def visible(s, jid, uid):
     job = await s.get(Job, jid)
     if not job:
         raise HTTPException(404)
-    action = {"answer": "private", "import": "manage", "overview": "content"}.get(job.kind)
+    if job.kind == "source" and job.user_id != uid:
+        raise HTTPException(404)
+    action = {
+        "answer": "private",
+        "import": "manage",
+        "source": "manage",
+        "overview": "content",
+    }.get(job.kind)
     owner = None
     if action == "private":
         conversation = await s.get(Conversation, job.conversation_id)

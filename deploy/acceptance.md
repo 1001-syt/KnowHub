@@ -1,5 +1,29 @@
 # KnowHub 本机验收指南
 
+## 阶段十三 · 2026-12-27
+
+当前迁移 p113，共 34 张业务表。先在仓库根载入 `. .\.local\activate.ps1`，构建 agent-runtime，再设 `$env:KH_DOCUMENT_TEST="1"` 后执行 `pnpm --filter @knowhub/web run build`。已有本轮测试构建可直接复验。
+
+运行 `pwsh -NoProfile -File tests/acceptance.ps1 -Step demo`。等待临时地址和密码，使用 editor 登录并进入资料演示。仅使用隔离样本。不要运行样本中的脚本。
+
+1. 导入项目，选择 tests/fixtures/source-projects/harbor/v2。选“港口对照 v1”，上传暂存。保留 legacy.py，移除旧的 服务/站点.py。勾选整套确认后等待 4/4，展开候选目录。应见 4 份 Python 文件，调度/站点.py 标有移动来源。
+2. 新增本地目录来源，选择 tests/fixtures/stack-sample，指定新来源并确认。技术声明可切换两个 package.json。核对 react 的两个不同版本、httpx 的声明及锁定、ruff 的开发分组。部署配置单列 proxy、api、db 和路由，db 的镜像未知。源码引用区应说明尚未自动分析。检查损坏清单的行号。
+3. 用独立会话以 reader 登录，不能管理导入或阅读候选。演示终端按回车清理。一次只运行一个实例。将 demo 改为 snapshots 运行阶段十三专项，改为 full 运行完整离线回归及恢复演练。
+
+详见[阶段十三记录](../tests/reports/phase-13.md)。下文保留旧阶段验收时的预期。
+
+## 阶段十二 · 2026-12-27
+
+p107 共 32 张业务表。运行 `pwsh -NoProfile -File tests/acceptance.ps1 -Step demo`，用 editor 进入“资料演示”。在“导入项目”中选择 `tests/fixtures/source-projects/harbor/v2`，指定“港口对照 v1”并上传暂存。应看到新增、修改、未变各一项，缺失两项。逐一选择保留或移除，观察退出检索清单，勾选核对后确认。看到待处理任务编号即为本阶段终点。确认不改变对照摘要。
+
+再次选择目录或单独登记 ZIP 来源，暂存后点“取消暂存”。用 reader 检查没有项目上传入口。按回车结束临时环境，再运行 `-Step imports` 专项或 `-Step full` 完整回归。详见[阶段十二报告](../tests/reports/phase-12.md)。
+
+## 阶段十一 · 2026-12-26
+
+阶段十一版本 p97 有 30 张业务表。使用本机 Phase11.cmd 或在仓库运行 `pwsh -NoProfile -File tests/acceptance.ps1 -Step demo`，用 editor 打开“资料演示”中的“源码来源”。添加一个目录来源，给 reader 授权后撤销。打开“模型外发”，检查初始四项全关，只勾选“文档”保存，再全部关闭。变更记录应依次出现版本 1 与 2，最新在前。按回车退出，确认业务表和队列为空。自动复验可用 Verify11.cmd 或 -Step full。两者共用 13326、16389、13004 和 18004，请分开启动。只用虚构数据。详见[本阶段报告](../tests/reports/phase-11.md)。
+
+## 首版 p67 历史指南
+
 2026-12-20 · 步骤 92 · 本机自测版，等待用户验证
 
 ## 先选验收方式

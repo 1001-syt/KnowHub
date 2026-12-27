@@ -12,6 +12,7 @@ from app.db.connection import database_url
 from cryptography.fernet import Fernet
 from sqlalchemy import create_engine, inspect, text
 
+PRIVATE_DIRS = ("stage", "project-stage", "versions")
 KEYS = ("KH_MODEL_MASTER_KEY", "KH_SERVICE_KEY", "KH_EXECUTION_KEY")
 
 
@@ -69,7 +70,7 @@ def save(url, root, dest, key):
     dest.mkdir(mode=0o700)
     with (dest / "data.sql").open("xb") as f:
         mysql(url, "mysqldump", {"stdout": f})
-    for name in ("stage", "versions"):
+    for name in PRIVATE_DIRS:
         if (root / name).exists():
             shutil.copytree(root / name, dest / name, symlinks=True)
     bundle = {"keys": secrets, "files": hashes(dest)}
@@ -87,7 +88,7 @@ def restore(url, root, dest, key):
         with (dest / "data.sql").open("rb") as f:
             mysql(url, "mysql", {"stdin": f})
         root.mkdir(mode=0o700, exist_ok=True)
-        for name in ("stage", "versions"):
+        for name in PRIVATE_DIRS:
             if (dest / name).exists():
                 shutil.copytree(dest / name, root / name)
         files = hashes(root)
@@ -106,6 +107,23 @@ def restore(url, root, dest, key):
             for pid, did, vid, digest in rows:
                 if files.get(f"versions/{pid}/{did}/{vid}") != digest:
                     raise ValueError("version digest mismatch")
+            schema = inspect(c)
+            if schema.has_table("file_versions"):
+                versions = c.execute(text("SELECT source_id,path_id,id,digest FROM file_versions"))
+                for sid, path_id, vid, digest in versions:
+                    if files.get(f"versions/sources/{sid}/{path_id}/{vid}") != digest:
+                        raise ValueError("source version digest mismatch")
+            if schema.has_table("source_stages"):
+                stages = c.execute(
+                    text("SELECT items FROM source_stages WHERE state IN ('preview','confirmed')")
+                )
+                for (items,) in stages:
+                    for item in json.loads(items):
+                        if (
+                            "key" in item
+                            and files.get("project-stage/" + item["key"]) != item["digest"]
+                        ):
+                            raise ValueError("project stage digest mismatch")
     finally:
         engine.dispose()
     return bundle["keys"]

@@ -719,3 +719,38 @@ select {
 .projectAdmin form label {
   max-width: 320px;
 }
+
+.sourcePolicy {
+  width: 100%;
+  min-width: 0;
+  padding: 16px;
+  background: #f2f8f6;
+  border-radius: 10px;
+}
+.sourcePolicy fieldset {
+  min-width: 0;
+  margin: 14px 0;
+}
+.sourcePolicy legend {
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+.sourcePolicy label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 0;
+  cursor: pointer;
+}
+.sourcePolicy input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  padding: 0;
+  accent-color: #10675e;
+}
+.sourcePolicy li {
+  border-top: 1px solid #dce8e5;
+  margin-top: 12px;
+  padding-top: 12px;
+}

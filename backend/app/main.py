@@ -4,7 +4,18 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from starlette.exceptions import HTTPException
 
-from app.api import admin, auth, conversations, documents, guides, jobs, models, projects
+from app.api import (
+    admin,
+    auth,
+    conversations,
+    documents,
+    guides,
+    jobs,
+    models,
+    project_import,
+    projects,
+    sources,
+)
 from app.api.protection import protect
 from app.db.connection import lifespan
 
@@ -30,6 +41,8 @@ def create_app() -> FastAPI:
     api.include_router(auth.router)
     api.include_router(conversations.router)
     api.include_router(projects.router)
+    api.include_router(sources.router)
+    api.include_router(project_import.router)
     api.include_router(admin.router)
     api.include_router(models.router)
     api.include_router(guides.router)

@@ -6,6 +6,8 @@ import sys
 from pathlib import Path
 
 import pytest
+from alembic.config import Config
+from alembic.script import ScriptDirectory
 from app.db.connection import database_url
 from drill import blank
 from sqlalchemy import create_engine, text
@@ -14,6 +16,8 @@ from sqlalchemy import create_engine, text
 @pytest.mark.skipif(not os.getenv("KH_DRILL_MYSQL"), reason="temporary MySQL required")
 def test_88(tmp_path, monkeypatch):
     assert os.environ["APP_ENV"] == "test" and os.environ["KNOWHUB_INTEGRATION"] == "test"
+    head = ScriptDirectory.from_config(Config("alembic.ini")).get_current_head()
+    assert head
     with blank(tmp_path, monkeypatch):
 
         def run(*args, ok=True):
@@ -36,7 +40,7 @@ def test_88(tmp_path, monkeypatch):
                 c.execute(text("insert into release_marker values('stable')"))
             run("upgrade", "head")
             run("current", "--check-heads")
-            check("p67")
+            check(head)
             run("downgrade", "p66")
             check("p66")
             with db.begin() as c:
@@ -61,7 +65,7 @@ def test_88(tmp_path, monkeypatch):
                 c.execute(text("drop table guide_points"))
             check("p66")
             run("upgrade", "head")
-            check("p67")
+            check(head)
             subprocess.run(gate, env=env, check=True)
             assert marker.exists()
         finally:

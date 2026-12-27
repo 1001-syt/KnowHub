@@ -55,8 +55,18 @@ test("资料导入、版本、成员权限与安全阅读", async ({ page }) => 
   });
   await expect(page.getByText("替换", { exact: true })).toBeVisible();
   await expect(page.getByText(/继续保留.*保留.md/)).toBeVisible();
+  const accepted = page.waitForResponse(
+    (r) => r.request().method() === "POST" && r.url().endsWith("/imports"),
+  );
   await page.getByRole("button", { name: "确认导入" }).click();
-  await expect(page.getByText("已生效", { exact: true })).toHaveCount(1);
+  const submission = await accepted;
+  expect(submission.status()).toBe(202);
+  await expect(page.getByText("已生效", { exact: true })).toHaveCount(1, {
+    timeout: 30000,
+  });
+  await expect(
+    page.getByRole("button", { name: /指南\.md.*v2/ }),
+  ).toBeVisible();
   await open();
   await expect(page.getByRole("heading", { name: "新版说明" })).toBeVisible();
   await page.getByText("退出登录").click();
@@ -65,16 +75,15 @@ test("资料导入、版本、成员权限与安全阅读", async ({ page }) => 
   await expect(
     page.getByText(/删除文档|上传新版本|选择文件夹|选择文件/),
   ).toHaveCount(0);
-  const denied = await page.evaluate(async () => {
-    const [{ id }] = await (await fetch("/api/projects")).json();
+  const denied = await page.evaluate(async (url) => {
     const { csrf } = await (await fetch("/api/auth/csrf")).json();
     return (
-      await fetch("/api/projects/" + id + "/imports", {
+      await fetch(url, {
         method: "POST",
         headers: { "x-csrf-token": csrf },
       })
     ).status;
-  });
+  }, submission.url());
   expect(denied).toBe(403);
   await page.setViewportSize({ width: 390, height: 844 });
   expect(

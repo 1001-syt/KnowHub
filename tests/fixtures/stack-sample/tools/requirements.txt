@@ -1,0 +1,2 @@
+# 演示损坏清单的定位
+bad-requirement <>

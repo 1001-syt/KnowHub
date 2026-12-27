@@ -51,6 +51,7 @@ def main():
 
     from app.jobs.events import purge
     from app.jobs.lifecycle import reap
+    from app.jobs.stage_cleanup import collect
     from app.jobs.worker import HANDLERS, app, publish, sessions
     from kombu.exceptions import OperationalError
     from sqlalchemy.exc import OperationalError as DatabaseError
@@ -68,6 +69,8 @@ def main():
             if at >= next_purge:
                 with sessions().begin() as s:
                     purge(s)
+                with sessions().begin() as s:
+                    collect(s)
                 next_purge = at + 3600
             with sessions().begin() as s:
                 sent = deliver(s, lambda jid, kind: publish(app, jid, kind), HANDLERS)

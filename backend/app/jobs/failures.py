@@ -1,5 +1,6 @@
 TRANSIENT = {"timeout", "network", "rate", "service"}
 MESSAGES = {
+    "invalid_snapshot": "项目清单或原件已变化，请重新预览。",
     "auth": "模型密钥无效，请联系管理员。",
     "service_auth": "内部服务认证失败，请联系管理员。",
     "rate": "模型请求过多，请稍后重试。",

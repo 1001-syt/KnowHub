@@ -11,9 +11,11 @@ dependencies = [
     "fastapi>=0.168.3",
     "fastapi-users[sqlalchemy]>=15.0.5",
     "markdown-it-py>=3,<5",
+    "packaging>=26.3",
     "pydantic>=2.14.4",
     "pydantic-core>=2.20",
     "pymysql>=1.2.4",
+    "pyyaml>=6.0.5",
     "redis>=8.2.1",
     "sqlalchemy[asyncio]>=2,<3",
     "uvicorn>=0.58.0",
@@ -24,7 +26,6 @@ dev = [
     "cryptography>=51.0.1",
     "pymysql>=1.2.4",
     "pytest==9.2.0",
-    "pyyaml>=6.0.5",
     "ruff",
 ]
 

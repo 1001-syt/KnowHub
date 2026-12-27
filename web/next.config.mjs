@@ -1,5 +1,6 @@
 const documents = process.env.KH_DOCUMENT_TEST === "1";
 export default {
+  experimental: { proxyClientMaxBodySize: "55mb" },
   distDir: documents ? ".next-documents" : ".next",
   async rewrites() {
     return [

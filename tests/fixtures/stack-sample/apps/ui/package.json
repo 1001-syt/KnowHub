@@ -1,0 +1,9 @@
+{
+  "name": "@harbor/ui",
+  "dependencies": {
+    "react": "^18.3.0"
+  },
+  "scripts": {
+    "start": "echo demo"
+  }
+}

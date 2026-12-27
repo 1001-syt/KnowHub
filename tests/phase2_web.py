@@ -8,12 +8,16 @@ import sys
 import tempfile
 import time
 from contextlib import ExitStack, contextmanager
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from unittest.mock import patch
 
 import httpx
 from app.db.connection import database_url
-from app.db.models import Base, Membership, Project, User
+from app.db.models import Base, Membership, Project, Source, SourceRequest, SourceStage, User
 from app.domain.accounts import passwords
+from app.knowledge import project_diff, snapshots
+from app.knowledge.staging import Staging, stage_file
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
@@ -25,6 +29,53 @@ WEB_URL = f"http://127.0.0.1:{WEB_PORT}"
 ORIGIN = WEB_URL
 if os.getenv("KH_NGINX") and DOCUMENTS:
     from gateway import ORIGIN, proxy
+
+
+def harbor_baseline(s, pid, uid):
+    """Pin the demo's comparison to real originals without publishing a revision."""
+    fixture = ROOT / "tests/fixtures/source-projects/harbor/v1"
+    source = Source(project_id=pid, kind="directory", name="港口对照 v1")
+    s.add(source)
+    s.flush()
+    store = Staging()
+    now = datetime.now(UTC).replace(tzinfo=None)
+    with ExitStack() as cleanup:
+        items = [
+            stage_file(store, cleanup, p.relative_to(fixture).as_posix(), p.read_bytes())
+            for p in sorted(fixture.rglob("*.py"))
+        ]
+        stage = SourceStage(
+            id=store.key(),
+            project_id=pid,
+            source_id=source.id,
+            user_id=uid,
+            items=items,
+            state="confirmed",
+            created_at=now,
+            expires_at=now + timedelta(hours=24),
+        )
+        project_diff.review(stage, None)
+        s.add(stage)
+        s.flush()
+        request = SourceRequest(
+            id=store.key(),
+            stage_id=stage.id,
+            token=stage.review["token"],
+            decisions={},
+            state="pending",
+            created_at=now,
+        )
+        s.add(request)
+        s.flush()
+        snapshots.prepare(s, request.id)
+        while snapshots.store_next(s, request.id):
+            pass
+        versions = snapshots.manifest(s, request.id)
+        source.comparison = {
+            "ref": request.id,
+            "files": {path: version.digest for path, version in versions.items()},
+        }
+        cleanup.pop_all()
 
 
 @contextmanager
@@ -84,6 +135,7 @@ def example(engine, password, documents=False):
             )
             s.add(project)
             s.flush()
+            harbor_baseline(s, project.id, people["editor"])
             for account, role in (("editor", "owner"), ("reader", "member")):
                 s.add(Membership(project_id=project.id, user_id=people[account], role=role))
         s.commit()
@@ -156,6 +208,10 @@ def main():
     with ExitStack() as stack:
         stack.callback(engine.dispose)
         log = None if "--manual" in sys.argv else stack.enter_context(tempfile.TemporaryFile())
+        if documents:
+            root = stack.enter_context(tempfile.TemporaryDirectory())
+            stack.enter_context(patch.dict(os.environ, KH_DOCUMENT_ROOT=root))
+            api_env["KH_DOCUMENT_ROOT"] = root
         stack.enter_context(example(engine, password, documents))
         if documents:
             from cryptography.fernet import Fernet
@@ -209,7 +265,6 @@ def main():
                 s.commit()
             stack.enter_context(isolated_broker())
 
-            api_env["KH_DOCUMENT_ROOT"] = stack.enter_context(tempfile.TemporaryDirectory())
             env = {
                 **api_env,
                 "KH_TEST_REDIS_PASSWORD": os.environ["KH_TEST_REDIS_PASSWORD"],
@@ -313,6 +368,7 @@ def main():
                     "PRIVATE-DOC-79",
                     "PRIVATE-QUESTION-79",
                     "TEST-KEY-79",
+                    "KH-FAKE-105-ONLY",
                     "kh_session=",
                     "kh_csrf=",
                     *s.scalars(LoginToken.__table__.select().with_only_columns(LoginToken.token)),

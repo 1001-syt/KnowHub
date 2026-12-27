@@ -1,0 +1,100 @@
+{
+  "extensions": {
+    "py": "python",
+    "pyi": "python",
+    "js": "javascript",
+    "jsx": "javascript",
+    "mjs": "javascript",
+    "cjs": "javascript",
+    "ts": "typescript",
+    "cts": "typescript",
+    "mts": "typescript",
+    "tsx": "tsx",
+    "md": "document",
+    "mdx": "document",
+    "rst": "document"
+  },
+  "names": {
+    "document": [
+      "readme",
+      "readme.txt",
+      "license",
+      "license.txt",
+      "changelog",
+      "contributing",
+      "authors",
+      "notice"
+    ],
+    "dependency": [
+      "pyproject.toml",
+      "requirements.txt",
+      "setup.cfg",
+      "setup.py",
+      "pipfile",
+      "pipfile.lock",
+      "poetry.lock",
+      "uv.lock",
+      "package.json",
+      "package-lock.json",
+      "pnpm-lock.yaml",
+      "pnpm-workspace.yaml",
+      "yarn.lock"
+    ],
+    "deployment": [
+      "dockerfile",
+      "containerfile",
+      "compose.yaml",
+      "compose.yml",
+      "docker-compose.yaml",
+      "docker-compose.yml",
+      "nginx.conf",
+      "procfile"
+    ]
+  },
+  "ignoreDirs": [
+    ".git",
+    ".hg",
+    ".svn",
+    ".bzr",
+    "node_modules",
+    "bower_components",
+    "vendor",
+    ".pnpm-store",
+    ".yarn",
+    "venv",
+    ".venv",
+    "build",
+    "dist",
+    "out",
+    ".next",
+    "target",
+    "coverage",
+    "__pycache__",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".mypy_cache",
+    ".tox",
+    ".nuxt",
+    ".cache",
+    ".gradle",
+    ".parcel-cache",
+    ".turbo",
+    ".idea",
+    ".vscode"
+  ],
+  "privateDirs": [
+    ".aws",
+    ".ssh",
+    ".gnupg",
+    ".kube",
+    ".docker",
+    ".azure",
+    ".config"
+  ],
+  "privateName": "(?:^|[._-])(?:env|secrets?|credentials?|passwords?|passwd|private[._-]?key|api[._-]?key|service[._-]?account|access[._-]?token|id_(?:rsa|dsa|ecdsa|ed25519)|netrc|npmrc|pypirc|git-credentials|keystore|auth\\.json)(?:[._-]|$)|\\.(?:pem|key|p12|pfx|jks|ppk|kdbx|crt|der|pkcs8)$",
+  "limits": {
+    "fileBytes": 2097152,
+    "count": 1000,
+    "totalBytes": 33554432
+  }
+}

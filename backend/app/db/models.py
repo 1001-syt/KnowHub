@@ -105,7 +105,7 @@ class Job(Base):
     project_id: Mapped[int] = mapped_column(ForeignKey("projects.id"))
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
     conversation_id: Mapped[int | None] = mapped_column(ForeignKey("conversations.id"))
-    kind: Mapped[str] = mapped_column(Enum("answer", "import", "overview"))
+    kind: Mapped[str] = mapped_column(Enum("answer", "import", "overview", "source"))
     request_key: Mapped[str] = mapped_column(String(128, collation="utf8mb4_bin"))
     state: Mapped[str] = mapped_column(
         Enum("queued", "running", "succeeded", "failed", "cancelled"), default="queued"
@@ -229,7 +229,9 @@ class ImportItem(Base):
 @event.listens_for(Session, "before_flush")
 def protect_versions(session, context, instances):
     for row in session.dirty | session.deleted:
-        if isinstance(row, (DocumentVersion, Normalized, SourceBlock, Chunk)):
+        if isinstance(
+            row, (DocumentVersion, Normalized, SourceBlock, Chunk, SourcePolicy, FileVersion)
+        ):
             raise TypeError("immutable version")
 
 
@@ -336,3 +338,115 @@ class Point(Base):
         ),
     )
     excerpt: Mapped[str] = mapped_column(Text)
+
+
+class Source(Base):
+    __tablename__ = "sources"
+    comparison: Mapped[dict | None] = mapped_column(JSON)
+    __table_args__ = (UniqueConstraint("project_id", "id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey("projects.id"))
+    kind: Mapped[str] = mapped_column(Enum("directory", "zip", "github", "gitlab"))
+    name: Mapped[str] = mapped_column(String(128))
+    enabled: Mapped[bool] = mapped_column(server_default="1")
+
+
+class SourcePath(Base):
+    __tablename__ = "source_paths"
+    __table_args__ = (
+        UniqueConstraint("source_id", "path"),
+        UniqueConstraint("source_id", "id", name="uq_path_source_id"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    source_id: Mapped[int] = mapped_column(ForeignKey("sources.id"))
+    path: Mapped[str] = mapped_column(String(640, collation="utf8mb4_0900_bin"))
+
+
+class SourceReader(Base):
+    __tablename__ = "source_readers"
+    __table_args__ = (
+        Index("ix_source_readers_member", "project_id", "user_id"),
+        ForeignKeyConstraint(["project_id", "source_id"], ["sources.project_id", "sources.id"]),
+        ForeignKeyConstraint(
+            ["project_id", "user_id"],
+            ["memberships.project_id", "memberships.user_id"],
+            ondelete="CASCADE",
+        ),
+    )
+    source_id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int]
+
+
+class SourcePolicy(Base):
+    __tablename__ = "source_policies"
+    source_id: Mapped[int] = mapped_column(ForeignKey("sources.id"), primary_key=True)
+    version: Mapped[int] = mapped_column(primary_key=True)
+    actor_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(
+        default=lambda: datetime.now(UTC).replace(tzinfo=None)
+    )
+    paths_symbols: Mapped[bool] = mapped_column(server_default="0")
+    documents: Mapped[bool] = mapped_column(server_default="0")
+    code: Mapped[bool] = mapped_column(server_default="0")
+    development: Mapped[bool] = mapped_column(server_default="0")
+
+
+class SourceStage(Base):
+    __tablename__ = "source_stages"
+    review: Mapped[dict | None] = mapped_column(JSON)
+    __table_args__ = (
+        UniqueConstraint("source_id", "id", name="uq_stage_source_id"),
+        ForeignKeyConstraint(["project_id", "source_id"], ["sources.project_id", "sources.id"]),
+    )
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    project_id: Mapped[int]
+    source_id: Mapped[int]
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    state: Mapped[str] = mapped_column(String(16), default="preview")
+    items: Mapped[list] = mapped_column(JSON)
+    created_at: Mapped[datetime]
+    expires_at: Mapped[datetime] = mapped_column(index=True)
+
+
+class SourceRequest(Base):
+    __tablename__ = "source_requests"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    stage_id: Mapped[str] = mapped_column(ForeignKey("source_stages.id"), unique=True)
+    decisions: Mapped[dict] = mapped_column(JSON)
+    token: Mapped[str] = mapped_column(String(64))
+    state: Mapped[str] = mapped_column(String(16))
+    created_at: Mapped[datetime]
+
+
+class FileVersion(Base):
+    __tablename__ = "file_versions"
+    __table_args__ = (
+        UniqueConstraint("stage_id", "path_id"),
+        Index("ix_file_version_path", "source_id", "path_id"),
+        ForeignKeyConstraint(
+            ["source_id", "stage_id"], ["source_stages.source_id", "source_stages.id"]
+        ),
+        ForeignKeyConstraint(
+            ["source_id", "path_id"], ["source_paths.source_id", "source_paths.id"]
+        ),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    source_id: Mapped[int]
+    stage_id: Mapped[str] = mapped_column(String(32))
+    path_id: Mapped[int]
+    category: Mapped[str] = mapped_column(String(16))
+    size: Mapped[int]
+    digest: Mapped[str] = mapped_column(String(64))
+    commit_sha: Mapped[str | None] = mapped_column(String(64))
+    facts: Mapped[list | None] = mapped_column(JSON)
+
+
+class SnapshotFile(Base):
+    """The confirmed request identifies one snapshot. Null means still to archive."""
+
+    __tablename__ = "snapshot_files"
+    request_id: Mapped[str] = mapped_column(ForeignKey("source_requests.id"), primary_key=True)
+    path: Mapped[str] = mapped_column(String(640, collation="utf8mb4_0900_bin"), primary_key=True)
+    version_id: Mapped[int | None] = mapped_column(ForeignKey("file_versions.id"))
+    moved_from: Mapped[str | None] = mapped_column(String(640))

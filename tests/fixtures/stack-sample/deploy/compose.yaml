@@ -1,0 +1,9 @@
+services:
+  proxy:
+    image: nginx:1.27
+  api:
+    image: harbor-demo:v1
+  db:
+    image: postgres:${DB_TAG}
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASSWORD}

@@ -1,0 +1,10 @@
+[project]
+name = "harbor-demo"
+version = "0.1.0"
+dependencies = [
+    "httpx>=0.27,<1",
+    "unused-example>=1.2",
+]
+
+[dependency-groups]
+dev = ["ruff>=0.6"]
