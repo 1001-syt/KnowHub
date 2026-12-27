@@ -215,3 +215,29 @@ def test_sourceqa(isolated_stack, monkeypatch):
     if not os.getenv("KH_QA_FILTER") or os.getenv("KH_QA_WEB"):
         monkeypatch.setenv("KH_WEB_TEST", os.getenv("KH_QA_WEB") or r"(143|146) ")
         subprocess.run([sys.executable, "tests/phase2_web.py", "--documents"], check=True)
+
+
+def test_remote(isolated_stack, monkeypatch):
+    subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "pytest",
+            "tests/test_remote.py",
+            "tests/test_provider.py",
+            "tests/test_repository_privacy.py",
+            "-q",
+            "--tb=short",
+        ],
+        check=True,
+    )
+    if os.getenv("KH_REMOTE_WEB"):
+        monkeypatch.setenv("KH_WEB_TEST", ".*" if os.getenv("KH_REMOTE_WEB") == "all" else "149 ")
+        subprocess.run([sys.executable, "tests/phase2_web.py", "--documents"], check=True)
+
+
+def test_live_repositories(isolated_stack):
+    subprocess.run(
+        [sys.executable, "-m", "pytest", "tests/live_repositories.py", "-s", "-v", "--tb=short"],
+        check=True,
+    )

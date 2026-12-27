@@ -375,6 +375,7 @@ def main():
                     "PRIVATE-QUESTION-79",
                     "TEST-KEY-79",
                     "KH-FAKE-105-ONLY",
+                    "local-canary-149",
                     "kh_session=",
                     "kh_csrf=",
                     *s.scalars(LoginToken.__table__.select().with_only_columns(LoginToken.token)),

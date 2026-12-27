@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { ChevronDownIcon, ChevronRightIcon } from "@radix-ui/react-icons";
 import { api, serviceError } from "./client";
+import Repository from "./repository";
 import ExternalPolicy from "./external-policy";
 
 const kinds = {
@@ -212,6 +213,13 @@ export default function SourceManagement({
                 >
                   可读成员
                 </button>
+                {source.enabled &&
+                  (source.kind === "github" || source.kind === "gitlab") && (
+                    <Repository
+                      kind={source.kind}
+                      path={base + "/" + source.id + "/repository"}
+                    />
+                  )}
                 <ExternalPolicy
                   path={base + "/" + source.id + "/external-policy"}
                   name={source.name}

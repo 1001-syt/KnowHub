@@ -1,6 +1,12 @@
 # KnowHub
 
-当前迁移为 p147。见[阶段十六与十七实测](tests/reports/phase-16-17.md)、[阶段十五实测](tests/reports/phase-15.md)、[阶段十四实测](tests/reports/phase-14.md)、[阶段十三实测](tests/reports/phase-13.md)、[阶段十二实测](tests/reports/phase-12.md)、[阶段十一实测](tests/reports/phase-11.md)、[部署与回退](deploy/release.md)和[备份与恢复](deploy/recovery.md)。首版 p67 的[交付记录](tests/reports/phase-9.md)及下文各阶段笔记保留当时的环境信息。
+当前迁移为 p155。见[阶段十八实测](tests/reports/phase-18.md)、[阶段十六与十七实测](tests/reports/phase-16-17.md)、[阶段十五实测](tests/reports/phase-15.md)、[阶段十四实测](tests/reports/phase-14.md)、[阶段十三实测](tests/reports/phase-13.md)、[阶段十二实测](tests/reports/phase-12.md)、[阶段十一实测](tests/reports/phase-11.md)、[部署与回退](deploy/release.md)和[备份与恢复](deploy/recovery.md)。首版 p67 的[交付记录](tests/reports/phase-9.md)及下文各阶段笔记保留当时的环境信息。
+
+## 阶段十八 · GitHub 与 GitLab 只读同步
+
+管理员按[部署指南](deploy/release.md)允许平台。负责人在“源码来源”选择 GitHub 或 GitLab，登记后打开“连接仓库”。填组织和仓库路径、可选分支与目录。仅提供限定到目标仓库的只读令牌，公开仓库可匿名。保存时留空会切换为匿名，重新保存会重置定时。
+
+选择“立即同步”，稍后“刷新状态”。首轮和分支、目录范围变化需要逐项核对预览并确认镜像策略。后续同范围完整同步会移除已消失或被过滤的文件。暂停保留授权范围内的读取，断开清除凭据并停止该来源的读取与同步。项目成员先取得来源授权，再用“我的仓库权限”核验自己的读取资格。远端无法确认时暂时隐藏内容。单独的模型外发授权仍默认关闭。
 
 ## 阶段十六与十七 · 源码问答与新人导览
 

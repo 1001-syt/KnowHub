@@ -71,6 +71,12 @@ async def update(pid: int, sid: int, fields: SourceState, user: Ready, s: Sessio
     if row.enabled != fields.enabled:
         if not fields.enabled:
             await s.run_sync(source_changed, pid, sid)
+            from app.db.models import Repository
+
+            repo = await s.get(Repository, sid, with_for_update=True)
+            if repo and repo.status != "disconnected":
+                repo.generation += 1
+                repo.status, repo.stage, repo.next_at = "paused", None, None
         row.enabled = fields.enabled
         action = "source.enable" if fields.enabled else "source.disable"
         s.add(Audit(actor_id=user.id, project_id=pid, target_id=sid, action=action))
@@ -81,7 +87,10 @@ async def update(pid: int, sid: int, fields: SourceState, user: Ready, s: Sessio
 
 @router.get("/{sid}")
 async def read(pid: int, sid: int, user: Ready, s: Session):
-    row = await s.scalar(readable_sources(pid, user.id).where(Source.id == sid))
+    from app.domain.repository_access import verified
+
+    query = await s.run_sync(verified, pid, user.id)
+    row = await s.scalar(query.where(Source.id == sid))
     if row is None:
         raise HTTPException(404)
     return describe(row)
@@ -124,6 +133,11 @@ async def edit_reader(request: Request, pid: int, sid: int, uid: int, user: Read
         if grant is None:
             return
         await s.run_sync(source_changed, pid, sid, uid)
+        from app.db.models import RepositoryGrant
+
+        personal = await s.get(RepositoryGrant, (sid, uid))
+        if personal:
+            await s.delete(personal)
         await s.delete(grant)
     s.add(
         Audit(
@@ -206,3 +220,17 @@ async def change_policy(pid: int, sid: int, fields: PolicyChange, user: Ready, s
     result = policy_view(row)
     await s.commit()
     return result
+
+
+@router.get("/repositories/mine")
+async def my_repositories(pid: int, user: Ready, s: Session):
+    from app.db.models import Repository
+    from app.domain.access import authorize
+
+    await authorize(s, pid, user.id, "content")
+    rows = await s.scalars(
+        readable_sources(pid, user.id)
+        .join(Repository, Repository.source_id == Source.id)
+        .where(Repository.owner_id != user.id, Repository.status != "disconnected")
+    )
+    return [describe(row) for row in rows]

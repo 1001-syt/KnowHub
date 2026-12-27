@@ -409,6 +409,7 @@ class SourcePolicy(Base):
 
 
 class SourceStage(Base):
+    remote: Mapped[dict | None] = mapped_column(JSON)
     __tablename__ = "source_stages"
     review: Mapped[dict | None] = mapped_column(JSON)
     __table_args__ = (
@@ -558,3 +559,29 @@ class SourceGuide(Base):
     job_id: Mapped[str] = mapped_column(ForeignKey("jobs.id"), unique=True)
     generated_at: Mapped[datetime | None]
     content: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+
+
+class Repository(Base):
+    __tablename__ = "repositories"
+    status: Mapped[str] = mapped_column(String(24), default="ready")
+    attempts: Mapped[int] = mapped_column(default=0)
+    minutes: Mapped[int] = mapped_column(default=0)
+    next_at: Mapped[datetime | None]
+    success_at: Mapped[datetime | None]
+    generation: Mapped[int] = mapped_column(default=1)
+    stage: Mapped[str | None] = mapped_column(String(32))
+    source_id: Mapped[int] = mapped_column(ForeignKey("sources.id"), primary_key=True)
+    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    address: Mapped[str] = mapped_column(String(128))
+    repository: Mapped[str] = mapped_column(String(512))
+    remote_id: Mapped[str] = mapped_column(String(64))
+    branch: Mapped[str] = mapped_column(String(255))
+    scope: Mapped[str] = mapped_column(String(640))
+    encrypted: Mapped[str] = mapped_column(Text)
+
+
+class RepositoryGrant(Base):
+    __tablename__ = "repository_grants"
+    source_id: Mapped[int] = mapped_column(ForeignKey("repositories.source_id"), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    encrypted: Mapped[str] = mapped_column(Text)

@@ -65,6 +65,15 @@ def main():
                     reap(s)
                 with sessions().begin() as s:
                     reconcile(s)
+                from app.jobs.repository_schedule import dispatch
+
+                with sessions().begin() as s:
+                    dispatch(
+                        s,
+                        lambda sid: app.send_task(
+                            "knowhub.fetch", args=[sid], queue="documents", retry=False
+                        ),
+                    )
                 next_scan = at + 5
             if at >= next_purge:
                 with sessions().begin() as s:

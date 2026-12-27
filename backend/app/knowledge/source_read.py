@@ -10,6 +10,13 @@ MAX_LINES = 60
 MAX_BYTES = 16384
 
 
+def snapshot_commit(s, rid, version):
+    from app.db.models import SourceRequest, SourceStage
+
+    stage = s.get(SourceStage, s.get(SourceRequest, rid).stage_id)
+    return stage.remote["sha"] if stage.remote else version.commit_sha
+
+
 def excerpt(version, first, last):
     if type(first) is not int or type(last) is not int or not 1 <= last - first + 1 <= MAX_LINES:
         raise ValueError("range")
@@ -61,7 +68,7 @@ def read(s, pid, uid, snapshot_id, version_id, first, last):
         snapshot_id=snapshot_id,
         version_id=version_id,
         path=path,
-        commit_sha=version.commit_sha,
+        commit_sha=snapshot_commit(s, snapshot_id, version),
         symbol=symbol,
         **excerpt(version, first, last),
     )
@@ -71,13 +78,11 @@ def history(s, job, ref):
     from hashlib import sha256
 
     from app.db.models import Answer, Revision, Source
-    from app.domain.sources import readable_sources
+    from app.domain.repository_access import verified
 
     pid = job.project_id
     source = s.scalar(
-        readable_sources(pid, job.user_id)
-        .where(Source.id == ref.source_id)
-        .with_for_update(read=True)
+        verified(s, pid, job.user_id).where(Source.id == ref.source_id).with_for_update(read=True)
     )
     answer = s.get(Answer, job.id)
     pins = s.get(Revision, (pid, job.revision)).snapshots or {}
@@ -92,7 +97,7 @@ def history(s, job, ref):
         or not original
         or original.version_id != ref.version_id
         or version.source_id != ref.source_id
-        or version.commit_sha != ref.commit_sha
+        or snapshot_commit(s, ref.snapshot_id, version) != ref.commit_sha
     ):
         raise LookupError
     part = excerpt(version, ref.first, ref.last)

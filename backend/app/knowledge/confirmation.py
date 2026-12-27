@@ -18,7 +18,11 @@ def verify(stage, comparison, token, decisions):
         or not details["complete"]
         or details["base"] != fingerprint(comparison)
         or set(decisions) != set(details["missing"])
-        or not any(row["digest"] for row in stage.items)
+        or (
+            not any(row["digest"] for row in stage.items)
+            and not (details.get("remote") and comparison)
+        )
+        or details.get("remote") != getattr(stage, "remote", None)
     ):
         raise ValueError("review")
     store = Staging()

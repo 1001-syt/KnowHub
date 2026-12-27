@@ -57,6 +57,11 @@ async def owned_stage(s, pid, sid, uid, bid):
         .filter_by(project_id=pid, source_id=sid, user_id=uid, id=bid)
         .with_for_update()
     )
+    if row and row.remote:
+        from app.domain.repository_access import access
+
+        if await s.run_sync(access, source, uid) != "verified":
+            raise HTTPException(404)
     if not row or not source.enabled:
         raise HTTPException(404)
     if row.state in ("cancelled", "cleared") or (
@@ -138,6 +143,8 @@ class Acceptance(BaseModel):
 @router.post("/{bid}/confirm", status_code=202)
 async def confirm(pid: int, sid: int, bid: str, body: Acceptance, user: Ready, s: Session):
     stage, source = await owned_stage(s, pid, sid, user.id, bid)
+    if stage.remote:
+        raise HTTPException(409)
     if not body.confirmed:
         raise HTTPException(422)
     try:
@@ -198,6 +205,11 @@ async def progress(
             SourceStage.user_id == user.id,
         )
     )
+    if source.kind in ("github", "gitlab"):
+        from app.domain.repository_access import access
+
+        if await s.run_sync(access, source, user.id) != "verified":
+            raise HTTPException(404)
     if not task or not source.enabled:
         raise HTTPException(404)
     done, total = (

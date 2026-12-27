@@ -37,7 +37,7 @@ def manifest(s, rid):
         if not version or version.source_id != sid or path != original_path:
             raise ValueError("invalid snapshot entry")
         result[path] = version
-    if not result:
+    if not result and not s.get(SourceStage, request.stage_id).remote:
         raise ValueError("empty snapshot")
     return result
 
@@ -131,7 +131,7 @@ def store_next(s, rid):
             raise ValueError("invalid source")
     else:
         item = next(i for i in stage.items if i["path"] == row.path)
-        version = archive(s, stage, item)
+        version = archive(s, stage, item, (stage.remote or {}).get("sha"))
         row.version_id = version.id
     attach(s, row, version)
     if not row.parser_error:

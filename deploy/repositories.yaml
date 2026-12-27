@@ -1,0 +1,8 @@
+# Opt-in outbound route for repository reads. Keep data and agent networks internal.
+services:
+  api:
+    networks: [repositories]
+  worker:
+    networks: [repositories]
+networks:
+  repositories: {}

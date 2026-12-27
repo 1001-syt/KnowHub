@@ -51,6 +51,12 @@ def review(stage, comparison):
         "missing": missing,
         "complete": all(i["change"] != "failed" for i in stage.items),
     }
+    if getattr(stage, "remote", None):
+        details["remote"] = stage.remote
+        for item in stage.items:
+            if item["retained"]:
+                item["retained"] = False
+                missing.append(item["path"])
     stage.review = {**details, "token": batch_digest(stage, details)}
 
 

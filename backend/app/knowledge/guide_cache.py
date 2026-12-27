@@ -182,7 +182,7 @@ def build(factory, job):
 
 
 def reference(s, key, uid):
-    from app.knowledge.source_read import excerpt
+    from app.knowledge.source_read import excerpt, snapshot_commit
 
     _, jid, rid, version, line = key.split(".")
     row = s.scalar(select(SourceGuide).filter_by(job_id=jid))
@@ -209,7 +209,7 @@ def reference(s, key, uid):
         status="current" if project.revision == row.revision else "updated",
         snapshot_id=rid,
         version=file.id,
-        commit_sha=file.commit_sha,
+        commit_sha=snapshot_commit(s, rid, file),
         symbol=None,
         **excerpt(file, int(line), int(line)),
     )

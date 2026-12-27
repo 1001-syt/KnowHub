@@ -19,6 +19,7 @@ x-python: &python
     KH_REDIS_URL: redis://:${KH_REDIS_PASSWORD:?required}@redis:6379/3
     KH_ORIGIN: https://${KH_DOMAIN:?required}
     KH_DOCUMENT_ROOT: /documents
+    KH_REPOSITORY_APIS: ${KH_REPOSITORY_APIS:-}
     KH_MODEL_MASTER_KEY: ${KH_MODEL_MASTER_KEY:?required}
   volumes: ["documents:/documents"]
   depends_on:

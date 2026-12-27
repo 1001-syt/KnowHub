@@ -152,3 +152,27 @@ test("97 来源模型外发默认关闭、按类授权、冲突重读与撤销",
     await page.evaluate(() => document.body.scrollWidth),
   ).toBeLessThanOrEqual(390);
 });
+
+test("149 只读凭据不写入浏览器存储", async ({ page }) => {
+  await enter(page, "editor");
+  await page.getByRole("button", { name: "源码来源" }).click();
+  await page.getByLabel("来源名称").fill("只读样本");
+  await page.getByLabel("来源类型").selectOption("github");
+  await page.getByRole("button", { name: "添加来源" }).click();
+  await page.getByText("连接仓库", { exact: true }).click();
+  await page.getByLabel("仓库路径").fill("org/demo");
+  await page.getByLabel("只读令牌").fill("local-canary-149");
+  await page.route("**/repository", (route) =>
+    route.fulfill({
+      json: { repository: "org/demo", credential: true, scope: "", branch: "" },
+    }),
+  );
+  await page.getByRole("button", { name: "验证并保存" }).click();
+  await expect(page.getByText(/已配置凭据/)).toBeVisible();
+  await expect(page.getByLabel("只读令牌")).toHaveValue("");
+  expect(
+    await page.evaluate(() =>
+      JSON.stringify([localStorage, sessionStorage, document.cookie]),
+    ),
+  ).not.toContain("local-canary-149");
+});

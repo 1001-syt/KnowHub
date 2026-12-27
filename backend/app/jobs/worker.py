@@ -138,3 +138,10 @@ HANDLERS = {
     "source": source_import.process,
 }
 app = create_worker(HANDLERS)
+
+
+@app.task(name="knowhub.fetch", ignore_result=True)
+def fetch_repository(sid):
+    from app.jobs.repository_schedule import fetch
+
+    fetch(sessions(), sid)

@@ -1,7 +1,7 @@
 """Read members' current revision, never all successful candidates."""
 
 from app.db.models import Project, Revision, Source, SourceHit, SourceRequest, SourceStage
-from app.domain.sources import readable_sources
+from app.domain.repository_access import verified
 from sqlalchemy import select
 
 
@@ -13,7 +13,7 @@ def visible(s, pid, uid):
     if not pins:
         return {}
     rows = s.execute(
-        readable_sources(pid, uid)
+        verified(s, pid, uid)
         .join(SourceStage, SourceStage.source_id == Source.id)
         .join(SourceRequest, SourceRequest.stage_id == SourceStage.id)
         .where(SourceRequest.id.in_(pins.values()), SourceRequest.state == "published")

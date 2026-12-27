@@ -82,11 +82,17 @@ def release(s, source, stage):
         read_version(v)
     digests = {p: v.digest for p, v in files.items()}
     pid = source.project_id
-    if source.comparison and digests == source.comparison["files"]:
+    if (
+        source.comparison
+        and digests == source.comparison["files"]
+        and source.comparison.get("remote") == stage.remote
+    ):
         request.state = "unchanged"
         return {"state": request.state, "revision": s.get(Project, pid).revision}
     request.state = "published"
     source.comparison = {"ref": request.id, "files": digests}
+    if stage.remote:
+        source.comparison = {**source.comparison, "remote": stage.remote}
     s.flush()
     number = revise(s, pid, [], source=(source.id, request.id))
     register(s, pid, source.id, stage.user_id, number)

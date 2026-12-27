@@ -15,6 +15,7 @@ from app.api import (
     models,
     project_import,
     projects,
+    repositories,
     sources,
 )
 from app.api.protection import protect
@@ -44,6 +45,7 @@ def create_app() -> FastAPI:
     api.include_router(conversations.router)
     api.include_router(projects.router)
     api.include_router(sources.router)
+    api.include_router(repositories.router)
     api.include_router(project_import.router)
     api.include_router(admin.router)
     api.include_router(models.router)

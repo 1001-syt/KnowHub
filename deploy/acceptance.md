@@ -1,5 +1,11 @@
 # KnowHub 本机验收指南
 
+## 阶段十八 · 2026-12-27
+
+p155 共 40 张业务表。按下文阶段十三方式准备 runtime 和测试 Web。设置 `$env:KH_REMOTE_WEB="1"` 后运行 `pwsh -NoProfile -File tests/acceptance.ps1 -Step remote` 验证平台模拟、同步、权限和浏览器存储。KH_REMOTE_WEB 设为 all 时复跑专项及所有浏览器用例。完整离线回归使用 full。所有数据库测试均独占临时实例端口，依次运行。
+
+获准匿名联网时另运行 `pwsh -NoProfile -File tests/acceptance.ps1 -Step live_repositories`。使用 GitHub octocat/Hello-World 和 GitLab gitlab-org/gitlab-test，不读取开发仓库凭据，不推送测试内容。对照当前默认分支与另一已有分支的固定提交、清单和样本正文，核对断开后拒读。远端样本会变动，记录当次版本即可。见[报告](../tests/reports/phase-18.md)。
+
 ## 阶段十六与十七 · 2026-12-27
 
 本机 p147，38 张业务表。按阶段十三设置环境，构建 agent-runtime，并在设置 `$env:KH_DOCUMENT_TEST="1"` 后构建 Web。运行 `pwsh -NoProfile -File tests/acceptance.ps1 -Step sourceqa`。完整回归用 full。均使用临时实例、独立进程和受控模型。

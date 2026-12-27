@@ -145,6 +145,13 @@ def _end(s, job, state, reason=None, retry=False):
         request = s.get(SourceRequest, job.id, with_for_update=True)
         if request:
             request.state = state
+            from app.db.models import Repository, SourceStage
+
+            stage = s.get(SourceStage, request.stage_id)
+            if stage.remote:
+                row = s.get(Repository, stage.source_id, with_for_update=True)
+                if row and row.stage == stage.id:
+                    row.status = "failed"
     if not retry and job.conversation_id is not None:
         conversation = s.get(Conversation, job.conversation_id)
         if conversation.active_job_id == job.id:

@@ -21,6 +21,12 @@ def check(s, job, aid):
         raise Failure("access_changed")
     source = s.get(Source, stage.source_id, with_for_update=True)
     request = s.get(SourceRequest, job.id, with_for_update=True)
+    if stage.remote:
+        from app.db.models import Repository
+
+        row = s.get(Repository, stage.source_id)
+        if not row or row.stage != stage.id or row.status != "importing":
+            raise Failure("access_changed")
     if not source.enabled or source.project_id != job.project_id:
         raise Failure("access_changed")
     if (
@@ -46,8 +52,11 @@ def process(job, aid, factory=None):
             with factory.begin() as s:
                 check(s, job, aid)
                 if not store_next(s, job.id):
-                    # Complete job and candidate in one transaction. No revision change.
+                    # Approved mirrors publish atomically. Local candidates wait for review.
                     lifecycle.complete(s, job.id, aid, job.id)
+                    from app.jobs.repository_sync import published
+
+                    published(s, job)
                     return PUBLISHED
     except (ValueError, FileNotFoundError) as exc:
         raise Failure("invalid_snapshot") from exc

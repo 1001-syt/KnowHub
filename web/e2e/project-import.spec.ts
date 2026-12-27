@@ -223,7 +223,15 @@ test("105 敏感内容只显示脱敏原因和行号，正常文件仍可用", a
 
 async function previewHarbor(page: Page, folder: string) {
   const panel = page.getByRole("region", { name: "导入项目" });
-  await panel.getByLabel("选择项目目录").setInputFiles(folder);
+  const directory = panel.getByLabel("选择项目目录");
+  await expect(directory).toBeEnabled();
+  const loaded = page.waitForResponse(
+    (response) =>
+      response.request().method() === "GET" &&
+      /\/api\/projects\/\d+\/sources$/.test(response.url()),
+  );
+  await directory.setInputFiles(folder);
+  expect((await loaded).status()).toBe(200);
   const source = panel.getByLabel("导入来源");
   const option = source.getByRole("option", { name: /港口对照 v1/ });
   await expect(option).toHaveCount(1);

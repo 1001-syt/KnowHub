@@ -20,6 +20,8 @@ const packet = (delta, finish_reason = null) =>
 const failed = new Set();
 serve(new Budget(join(root, "budget.json")), async (_, opts) => {
   appendFileSync(join(root, "calls"), "1");
+  if (opts.body.includes("KH-REPO-CANARY-149"))
+    appendFileSync(join(root, "repository-leak"), "1");
   let auth = new Headers(opts.headers).get("authorization");
   if (opts.body.includes("天枢")) {
     const user = JSON.parse(opts.body).messages.find(

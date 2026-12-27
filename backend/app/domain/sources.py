@@ -5,6 +5,7 @@ from typing import Literal, get_args
 
 from app.db.models import Membership, Source, SourcePath, SourcePolicy, SourceReader
 from app.domain.access import memberships
+from app.domain.repository_access import verified
 from app.knowledge.paths import paths
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -59,7 +60,7 @@ def read_source(
 ) -> bytes:
     """Gate access before a trusted loader touches bytes. Never accept a client filesystem path."""
     key = s.scalar(
-        readable_sources(pid, uid)
+        verified(s, pid, uid)
         .join(SourcePath, SourcePath.source_id == Source.id)
         .where(Source.id == sid, SourcePath.id == path_id)
         .with_only_columns(SourcePath.id)
@@ -79,7 +80,7 @@ def can_send(s: Session, pid: int, sid: int, uid: int, version: int, category: s
     if category not in CATEGORIES or type(version) is not int or version < 1:
         return False
     current = s.scalar(
-        readable_sources(pid, uid)
+        verified(s, pid, uid)
         .join(SourcePolicy, SourcePolicy.source_id == Source.id)
         .where(Source.id == sid)
         .order_by(SourcePolicy.version.desc())
@@ -94,7 +95,7 @@ async def hidden_answers(s, pid, uid):
     """Never replay answer content or draft events derived from a revoked source."""
     from app.db.models import Attempt, Job, SourceEvidence
 
-    allowed = readable_sources(pid, uid).with_only_columns(Source.id)
+    allowed = (await s.run_sync(verified, pid, uid)).with_only_columns(Source.id)
     return set(
         await s.scalars(
             select(Job.id)
