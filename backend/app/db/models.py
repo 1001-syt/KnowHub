@@ -230,7 +230,16 @@ class ImportItem(Base):
 def protect_versions(session, context, instances):
     for row in session.dirty | session.deleted:
         if isinstance(
-            row, (DocumentVersion, Normalized, SourceBlock, Chunk, SourcePolicy, FileVersion)
+            row,
+            (
+                DocumentVersion,
+                Normalized,
+                SourceBlock,
+                Chunk,
+                SourcePolicy,
+                FileVersion,
+                SourceAnalysis,
+            ),
         ):
             raise TypeError("immutable version")
 
@@ -442,6 +451,24 @@ class FileVersion(Base):
     facts: Mapped[list | None] = mapped_column(JSON)
 
 
+class SourceAnalysis(Base):
+    """Immutable, path-independent parse data. Never share it between sources."""
+
+    __tablename__ = "source_analyses"
+    __table_args__ = (
+        UniqueConstraint(
+            "source_id", "digest", "language", "parser", "rule", name="uq_source_analysis"
+        ),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    source_id: Mapped[int] = mapped_column(ForeignKey("sources.id"))
+    digest: Mapped[str] = mapped_column(String(64))
+    language: Mapped[str] = mapped_column(String(16))
+    parser: Mapped[str] = mapped_column(String(120))
+    rule: Mapped[str] = mapped_column(String(64))
+    result: Mapped[dict] = mapped_column(JSON)
+
+
 class SnapshotFile(Base):
     """The confirmed request identifies one snapshot. Null means still to archive."""
 
@@ -450,3 +477,8 @@ class SnapshotFile(Base):
     path: Mapped[str] = mapped_column(String(640, collation="utf8mb4_0900_bin"), primary_key=True)
     version_id: Mapped[int | None] = mapped_column(ForeignKey("file_versions.id"))
     moved_from: Mapped[str | None] = mapped_column(String(640))
+    analysis_id: Mapped[int | None] = mapped_column(
+        ForeignKey("source_analyses.id", name="fk_snapshot_analysis")
+    )
+    analysis: Mapped[dict | None] = mapped_column(JSON)
+    parser_error: Mapped[str | None] = mapped_column(String(32))

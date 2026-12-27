@@ -3,10 +3,13 @@
 from collections import Counter
 
 from app.db.models import FileVersion, SnapshotFile, Source, SourcePath, SourceRequest, SourceStage
+from app.jobs.failures import Failure
 from app.knowledge.confirmation import verify
 from app.knowledge.project_files import FILE_COUNT, TOTAL_BYTES, project_paths
+from app.knowledge.source_cache import attach
+from app.knowledge.source_parser import LANGUAGES
 from app.knowledge.source_versions import archive, read_version
-from sqlalchemy import select
+from sqlalchemy import or_, select
 
 
 def moves(old, new, removed):
@@ -99,17 +102,40 @@ def store_next(s, rid):
         raise ValueError("inactive request")
     row = s.scalar(
         select(SnapshotFile)
-        .filter_by(request_id=rid, version_id=None)
+        .outerjoin(FileVersion, FileVersion.id == SnapshotFile.version_id)
+        .where(
+            SnapshotFile.request_id == rid,
+            or_(
+                SnapshotFile.version_id.is_(None),
+                FileVersion.category.in_(LANGUAGES)
+                & SnapshotFile.analysis_id.is_(None)
+                & SnapshotFile.parser_error.is_(None),
+            ),
+        )
         .order_by(SnapshotFile.path)
         .limit(1)
         .with_for_update()
     )
     if not row:
+        if s.scalar(
+            select(SnapshotFile.path)
+            .where(SnapshotFile.request_id == rid, SnapshotFile.parser_error.is_not(None))
+            .limit(1)
+        ):
+            raise Failure("parser_failure")
         manifest(s, rid)
         request.state = "candidate"
         return False
     stage = s.get(SourceStage, request.stage_id)
-    item = next(i for i in stage.items if i["path"] == row.path)
-    row.version_id = archive(s, stage, item).id
+    s.get(Source, stage.source_id, with_for_update=True)
+    if row.version_id:
+        version = s.get(FileVersion, row.version_id)
+        if version.source_id != stage.source_id:
+            raise ValueError("invalid source")
+    else:
+        item = next(i for i in stage.items if i["path"] == row.path)
+        version = archive(s, stage, item)
+        row.version_id = version.id
+    attach(s, row, version)
     s.flush()
     return True

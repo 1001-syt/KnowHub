@@ -3,6 +3,14 @@ import Technology, { type Stack } from "./technology";
 import { fileLabels } from "./project-files";
 import { api, serviceError } from "./client";
 
+const failureLabels: Record<string, string> = {
+  grammar: "缺少语法组件",
+  timeout: "解析超时",
+  resource: "超过解析资源限制",
+  startup: "无法启动解析器",
+  crash: "解析进程异常退出",
+};
+
 const labels = {
   pending: "等待处理",
   running: "正在处理",
@@ -20,6 +28,14 @@ type Tree = {
         category: string;
         version_id: number;
         moved_from: string | null;
+        analysis?: {
+          reused: boolean;
+          definitions: number;
+          chunks: number;
+          uses: number;
+          first_error: { first: number; last: number } | null;
+          errors: number;
+        };
       }
   )[];
   languages: Record<string, number>;
@@ -65,6 +81,30 @@ function CandidateTree({ tree, total }: { tree: Tree; total: number }) {
                 <span className="min-w-0 break-all">{entry.path}</span>
                 <strong>{fileLabels[entry.category] ?? entry.category}</strong>
                 <small>版本 #{entry.version_id}</small>
+                {entry.analysis && (
+                  <small className="w-full">
+                    {entry.analysis.reused ? "复用解析" : "本次解析"} ·{" "}
+                    {entry.analysis.definitions} 个定义 ·{" "}
+                    {entry.analysis.chunks} 个片段
+                    {entry.category === "tsx" && (
+                      <> · {entry.analysis.uses} 处组件使用</>
+                    )}
+                    {entry.analysis.first_error && (
+                      <strong className="block">
+                        部分解析 · 第 {entry.analysis.first_error.first}
+                        {entry.analysis.first_error.last !==
+                          entry.analysis.first_error.first && (
+                          <>–{entry.analysis.first_error.last}</>
+                        )}{" "}
+                        行
+                        {entry.analysis.errors > 1 && (
+                          <> 等 {entry.analysis.errors} 处</>
+                        )}
+                        未能解析
+                      </strong>
+                    )}
+                  </small>
+                )}
                 {entry.moved_from && (
                   <small className="w-full break-all">
                     移自 {entry.moved_from}
@@ -85,6 +125,7 @@ function CandidateTree({ tree, total }: { tree: Tree; total: number }) {
 }
 
 type Progress = {
+  failures?: { path: string; reason: string }[];
   tree?: Tree;
   stack?: Stack;
   task_id: string;
@@ -143,6 +184,12 @@ export default function Candidate({
           </>
         )}
       </p>
+      {progress?.failures?.map(({ path, reason }) => (
+        <p key={path} className="break-all" role="alert">
+          {path} · {failureLabels[reason] ?? "解析进程异常"}
+          ，请联系管理员后重试。
+        </p>
+      ))}
       {progress?.state === "candidate" && progress.tree && (
         <CandidateTree tree={progress.tree} total={progress.total} />
       )}

@@ -519,7 +519,7 @@ test("116 候选快照按清单核对声明，独立展示源码引用和部署�
   await expect(declared).not.toContainText("~19.0.1");
   await expect(
     evidence.getByRole("region", { name: "源码引用" }),
-  ).toContainText("本阶段未自动分析源码");
+  ).toContainText("尚未自动核对依赖引用");
   const deployed = evidence.getByRole("region", { name: "部署配置" });
   await expect(deployed).toContainText("nginx:1.27");
   await expect(deployed).toContainText("harbor-demo:v1");
@@ -541,4 +541,43 @@ test("116 候选快照按清单核对声明，独立展示源码引用和部署�
       ),
     ),
   ).toBe(true);
+});
+
+test("125 负责人核对四种解析结果，重导复用并保留局部错误提示", async ({
+  page,
+}) => {
+  await enter(page);
+  await page.getByRole("button", { name: "源码来源" }).click();
+  await page.getByLabel("来源名称").fill("解析样本125");
+  const created = page.waitForResponse(
+    (r) => r.request().method() === "POST" && r.url().endsWith("/sources"),
+  );
+  await page.getByRole("button", { name: "添加来源" }).click();
+  const sid = (await (await created).json()).id;
+  const panel = page.getByRole("region", { name: "导入项目" });
+  for (const state of ["本次解析", "复用解析"]) {
+    await panel
+      .getByLabel("选择项目目录")
+      .setInputFiles(resolve("..", "tests", "fixtures", "parser-sample"));
+    await panel.getByLabel("导入来源").selectOption(String(sid));
+    await panel.getByRole("button", { name: "上传暂存" }).click();
+    await panel.getByRole("checkbox", { name: /整套替换/ }).check();
+    await panel.getByRole("button", { name: "确认替换范围" }).click();
+    await panel.getByText("候选目录 · 4 个文件").click({ timeout: 30000 });
+    const files = panel.getByRole("list", { name: "候选路径" });
+    await expect(files.getByText(new RegExp(state))).toHaveCount(4);
+    await expect(
+      files.getByRole("listitem").filter({ hasText: "gate.py" }),
+    ).toContainText("2 个定义");
+    await expect(
+      files.getByRole("listitem").filter({ hasText: "types.ts" }),
+    ).toContainText("3 个定义");
+    await expect(
+      files.getByRole("listitem").filter({ hasText: "partial.js" }),
+    ).toContainText("部分解析 · 第 2 行");
+    await expect(
+      files.getByRole("listitem").filter({ hasText: "page.tsx" }),
+    ).toContainText("1 处组件使用");
+    await expect(files).not.toContainText("核对姓名");
+  }
 });

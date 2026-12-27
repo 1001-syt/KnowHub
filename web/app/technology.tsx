@@ -131,7 +131,7 @@ export default function Technology({ stack }: { stack: Stack }) {
         {stack.references.length ? (
           <Records rows={stack.references} />
         ) : (
-          <p>本阶段未自动分析源码，无法据此确认依赖的使用情况。</p>
+          <p>尚未自动核对依赖引用，无法据此确认依赖的使用情况。</p>
         )}
       </section>
       <section aria-label="部署配置" className="mt-3">

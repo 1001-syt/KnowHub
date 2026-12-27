@@ -1,12 +1,18 @@
 # KnowHub
 
-当前迁移为 p113。见[阶段十三实测](tests/reports/phase-13.md)、[阶段十二实测](tests/reports/phase-12.md)、[阶段十一实测](tests/reports/phase-11.md)、[部署与回退](deploy/release.md)和[备份与恢复](deploy/recovery.md)。首版 p67 的[交付记录](tests/reports/phase-9.md)及下文各阶段笔记保留当时的环境信息。
+当前迁移为 p125。见[阶段十四实测](tests/reports/phase-14.md)、[阶段十三实测](tests/reports/phase-13.md)、[阶段十二实测](tests/reports/phase-12.md)、[阶段十一实测](tests/reports/phase-11.md)、[部署与回退](deploy/release.md)和[备份与恢复](deploy/recovery.md)。首版 p67 的[交付记录](tests/reports/phase-9.md)及下文各阶段笔记保留当时的环境信息。
+
+## 阶段十四 · 静态解析源码
+
+导入确认后，文档 Worker 用服务预装的 Tree-sitter 解析 Python、JavaScript、TypeScript 和 TSX。候选目录显示每个文件的定义、片段、组件使用、局部错误行及解析复用情况。首次安装或升级请用 `uv sync --frozen` 同步依赖，迁移到 p125 并重启同版 Worker。旧候选不自动补算，重新导入可生成解析结果。
+
+仅在同一来源内复用解析数据，移动后绑定新路径和版本。解码失败在预览排除。语法错误保留可信部分，解析进程故障阻止候选就绪。只供提交该批次的现任负责人核对。没有源码发布、检索、问答或模型外发。复验使用 `pwsh -NoProfile -File tests/acceptance.ps1 -Step parsing`，见[手测说明](deploy/acceptance.md)。
 
 ## 阶段十三 · 候选快照与技术栈
 
 负责人在资料管理中确认项目后，文档 Worker 按文件保存私有版本。进度达到候选就绪时，可以在当前面板查看目录、语言统计和技术栈证据。没有发布到项目修订、检索或问答，成员不能读取候选。新候选不会自动成为下一批的比较基准。演示中的“港口对照 v1”单独指定了四份真实原件。
 
-按清单路径核对依赖分组、声明与锁定版本、启动入口、服务、镜像和路由。部署配置不能证明服务已运行。源码引用仅有人工标注测试，普通项目尚未自动分析。导入内容不执行、不外发。手工文档流程保持独立。
+按清单路径核对依赖分组、声明与锁定版本、启动入口、服务、镜像和路由。部署配置不能证明服务已运行。源码引用仅有人工标注测试，当时未自动分析源码依赖。导入内容不执行、不外发。手工文档流程保持独立。
 
 本机从仓库根使用 `pwsh -NoProfile -File tests/acceptance.ps1 -Step snapshots` 运行后端与浏览器专项，手测用 demo，完整回归用 full。运行环境和操作步骤见[验收指南](deploy/acceptance.md)。
 

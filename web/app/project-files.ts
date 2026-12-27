@@ -80,6 +80,7 @@ export const reasonLabels: Record<string, string> = {
   token: "疑似密钥或令牌，已隔离",
   ignored: "排除目录",
   private: "私密文件",
+  invalid_utf8: "无法按 UTF-8 解码，已排除",
   unsupported: "不支持",
 };
 

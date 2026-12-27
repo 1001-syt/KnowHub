@@ -215,7 +215,7 @@ def main():
         stack.enter_context(example(engine, password, documents))
         if documents:
             from cryptography.fernet import Fernet
-            from local_data import isolated_broker
+            from local_data import isolated_broker, worker_command
 
             keys = {k: secrets.token_hex(32) for k in ("KH_EXECUTION_KEY", "KH_SERVICE_KEY")}
             runtime = stack.enter_context(
@@ -292,7 +292,7 @@ def main():
             ]
             for args in [*workers, ["app.jobs.outbox"]]:
                 process = subprocess.Popen(
-                    [sys._base_executable, "-m", *args], env=env, cwd=ROOT, stdout=log, stderr=log
+                    worker_command(*args), env=env, cwd=ROOT, stdout=log, stderr=log
                 )
                 stack.callback(process.wait, 10)
                 stack.callback(process.terminate)

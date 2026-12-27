@@ -12,6 +12,7 @@ from app.db.models import FileVersion, Job, Project, Source, SourceRequest, Sour
 from app.jobs.lifecycle import submit
 from app.knowledge.project_diff import review
 from app.knowledge.snapshots import manifest, prepare, store_next
+from app.knowledge.source_cache import bound
 from app.knowledge.source_versions import read_version
 from app.knowledge.staging import Staging, stage_file
 from cryptography.fernet import Fernet
@@ -97,6 +98,11 @@ def test_backup_source(tmp_path, monkeypatch):
         try:
             with Session(engine) as s, s.begin():
                 assert read_version(manifest(s, archived)["sample.py"]) == b"one"
+                parsed = bound(s, archived, "sample.py")
+                assert (
+                    parsed["status"] == "ok"
+                    and parsed["chunks"][0]["version_id"] == parsed["version_id"]
+                )
                 assert s.get(Job, jid).state == "queued"
                 prepare(s, jid)
                 while store_next(s, jid):

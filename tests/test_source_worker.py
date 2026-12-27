@@ -108,7 +108,8 @@ async def test_111_worker_resume(api, sessions, clean_queue):
     with sessions.begin() as s:
         assert deliver(s, send, HANDLERS) == fence
     with consumer("documents", "app.jobs.worker:app") as child:
-        wait_for(sessions, child, fence, "succeeded")
+        # The preceding 96 isolated parser processes must finish before this fence.
+        wait_for(sessions, child, fence, "succeeded", timeout=90)
         result = wait_for(sessions, child, jid, "succeeded")
         assert result.attempts == 2 and result.attempt_id != first
 
@@ -116,6 +117,10 @@ async def test_111_worker_resume(api, sessions, clean_queue):
         assert s.get(SourceRequest, jid).state == "candidate"
         assert saved.items() <= checkpoints(s, jid).items()
         assert s.query(FileVersion).filter_by(stage_id=bid).count() == len(files)
+        assert all(
+            row.analysis_id and row.analysis["status"] == "ok"
+            for row in s.scalars(select(SnapshotFile).filter_by(request_id=jid))
+        )
         assert collect(s, bid) == 1
         assert s.get(Project, 1).revision == 0 and s.get(Source, sid).comparison is None
     with sessions() as s:

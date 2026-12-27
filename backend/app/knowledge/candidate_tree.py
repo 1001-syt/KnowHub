@@ -4,9 +4,8 @@ from collections import Counter
 
 from app.db.models import SnapshotFile
 from app.knowledge.snapshots import manifest
+from app.knowledge.source_parser import LANGUAGES
 from sqlalchemy import select
-
-LANGUAGES = {"python", "javascript", "typescript", "tsx"}
 
 
 def tree(files, moved):
@@ -49,4 +48,13 @@ def describe(s, rid, path=None):
 
     files = manifest(s, rid)
     selected = files if path is None else {p: v for p, v in files.items() if p == path}
-    return {"tree": tree(files, moved), "stack": classify(selected)}
+    listing = tree(files, moved)
+    summaries = dict(
+        s.execute(
+            select(SnapshotFile.path, SnapshotFile.analysis).where(SnapshotFile.request_id == rid)
+        ).all()
+    )
+    for entry in listing["entries"]:
+        if entry["type"] == "file" and summaries.get(entry["path"]):
+            entry["analysis"] = summaries[entry["path"]]
+    return {"tree": listing, "stack": classify(selected)}

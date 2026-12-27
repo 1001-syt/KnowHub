@@ -208,6 +208,13 @@ async def progress(
         )
     ).one()
     result = {"task_id": task.id, "state": task.state, "done": done, "total": total}
+    if task.state == "failed":
+        failures = await s.execute(
+            select(SnapshotFile.path, SnapshotFile.parser_error)
+            .where(SnapshotFile.request_id == task.id, SnapshotFile.parser_error.is_not(None))
+            .order_by(SnapshotFile.path)
+        )
+        result["failures"] = [{"path": p, "reason": code} for p, code in failures]
     if task.state == "candidate":
         from app.knowledge.candidate_tree import describe
 

@@ -1,8 +1,18 @@
 # KnowHub 本机验收指南
 
+## 阶段十四 · 2026-12-27
+
+当前迁移 p125，35 张业务表。在本机 D:/KnowHub 使用下节的构建方法，先执行 `uv sync --frozen`。运行 `pwsh -NoProfile -File tests/acceptance.ps1 -Step parsing` 做专项验证。完整回归改用 full。手测另行运行 demo，勿并行占用相同端口。
+
+1. 用终端显示的密码以 editor 登录，进入资料演示，新增一个本地目录来源。在“导入项目”中选择 tests/fixtures/parser-sample，指定新来源，暂存并确认整套范围。
+2. 展开候选目录。四份均显示本次解析。gate.py 有 2 个定义，types.ts 有 3 个定义，page.tsx 有 1 处组件使用。partial.js 故意保留第 2 行语法错误，应显示部分解析和 1 个有效定义。
+3. 将原目录再次导入同一来源，四份均显示复用解析。另以 reader 登录，应无候选入口。演示终端回车清理。界面仅核对汇总信息，具体符号和行段由自动测试核对。
+
+详见[阶段十四记录](../tests/reports/phase-14.md)。以下保留各阶段当时的验收标准。
+
 ## 阶段十三 · 2026-12-27
 
-当前迁移 p113，共 34 张业务表。先在仓库根载入 `. .\.local\activate.ps1`，构建 agent-runtime，再设 `$env:KH_DOCUMENT_TEST="1"` 后执行 `pnpm --filter @knowhub/web run build`。已有本轮测试构建可直接复验。
+阶段十三迁移 p113，共 34 张业务表。先在仓库根载入 `. .\.local\activate.ps1`，构建 agent-runtime，再设 `$env:KH_DOCUMENT_TEST="1"` 后执行 `pnpm --filter @knowhub/web run build`。已有本轮测试构建可直接复验。
 
 运行 `pwsh -NoProfile -File tests/acceptance.ps1 -Step demo`。等待临时地址和密码，使用 editor 登录并进入资料演示。仅使用隔离样本。不要运行样本中的脚本。
 

@@ -46,3 +46,21 @@ def isolated_broker():
             ]
             if keys:
                 client.delete(*keys)
+
+
+def worker_command(*args):
+    """Keep the killable Windows base process but point its children at the service venv."""
+    import sys
+
+    if os.name != "nt":
+        return [sys.executable, "-m", *args]
+    return [
+        sys._base_executable,
+        "-c",
+        (
+            "import runpy,sys; sys.executable=sys.argv.pop(1); "
+            "runpy.run_module(sys.argv.pop(1),run_name='__main__',alter_sys=True)"
+        ),
+        sys.executable,
+        *args,
+    ]

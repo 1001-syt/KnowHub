@@ -157,3 +157,20 @@ def test_snapshots(isolated_stack, monkeypatch):
     )
     monkeypatch.setenv("KH_WEB_TEST", r"(107|111|116) ")
     subprocess.run([sys.executable, "tests/phase2_web.py", "--documents"], check=True)
+
+
+def test_parsing(isolated_stack, monkeypatch):
+    subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "pytest",
+            "-q",
+            "--tb=short",
+            "tests/test_source_analysis.py",
+            "tests/test_source_cache.py",
+        ],
+        check=True,
+    )
+    monkeypatch.setenv("KH_WEB_TEST", r"(116|125) ")
+    subprocess.run([sys.executable, "tests/phase2_web.py", "--documents"], check=True)

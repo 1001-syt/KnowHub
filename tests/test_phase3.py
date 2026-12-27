@@ -1,6 +1,5 @@
 import os
 import subprocess
-import sys
 import time
 from contextlib import contextmanager
 from pathlib import Path
@@ -107,9 +106,9 @@ def consumer(queue, module="phase3_worker:app"):
             ]
         ),
     )
-    args = [
-        sys._base_executable if os.name == "nt" else sys.executable,
-        "-m",
+    from local_data import worker_command
+
+    args = worker_command(
         "celery",
         "-A",
         module,
@@ -121,7 +120,7 @@ def consumer(queue, module="phase3_worker:app"):
         "--without-gossip",
         "--without-mingle",
         "--without-heartbeat",
-    ]
+    )
     with subprocess.Popen(args, cwd=root, env=env) as process:
         try:
             yield process
@@ -130,10 +129,10 @@ def consumer(queue, module="phase3_worker:app"):
             process.wait(timeout=10)
 
 
-def wait_for(sessions, worker, jid, state):
+def wait_for(sessions, worker, jid, state, *, timeout=25):
     from app.db.models import Job
 
-    for _ in range(250):
+    for _ in range(timeout * 10):
         assert worker.poll() is None
         with sessions() as s:
             job = s.get(Job, jid)

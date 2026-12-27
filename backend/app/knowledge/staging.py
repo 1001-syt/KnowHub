@@ -25,6 +25,11 @@ def stage_file(store, cleanup, path, data, filename=""):
         or ("unsupported" if category == "unsupported" else None)
     )
     row = {"path": path, "category": category, "size": len(data), "reason": reason, "digest": None}
+    if reason == "unsupported" and classify(path) != "unsupported":
+        try:
+            data.decode("utf-8")
+        except UnicodeDecodeError as exc:
+            row.update(reason="invalid_utf8", byte=exc.start)
     if not reason and (hit := detect(data)):
         row.update(reason=hit[0], line=hit[1])
         return row
