@@ -1,5 +1,14 @@
 # KnowHub 本机验收指南
 
+## 阶段十五 · 2026-12-27
+
+迁移头 p133，37 张业务表。先按阶段十三说明完成本机测试构建。在仓库根执行 `pwsh -NoProfile -File tests/acceptance.ps1 -Step release`，自动验证步骤 126～135 和浏览器用例 129、134。完整回归使用 full。临时实例独占端口，请依次运行。
+
+1. 运行 demo，用 editor 登录“资料演示”。新增目录来源，导入 tests/fixtures/parser-sample，确认范围。在候选就绪后选择“发布快照”。
+2. 在“项目源码与技术栈”展开项目目录，检查四种语言及 partial.js 的第 2 行错误。输入“登录”查找源码，或勾选“精确定位”输入 login，所属类填 Gate，查看 gate.py 原文。
+3. 用独立浏览器以 reader 登录。未授权时不应看到该来源。editor 在来源管理中授权后，reader 能查看并搜索。撤销后再次查询应无结果，目录会在下次刷新时消失。
+4. 更新、移动与删除后的私人引用使用自动用例 134。隔离脚本仅在专项和完整回归中预置已校验回答，不提供创建测试回答的生产接口。详见[验证报告](../tests/reports/phase-15.md)。
+
 ## 阶段十四 · 2026-12-27
 
 当前迁移 p125，35 张业务表。在本机 D:/KnowHub 使用下节的构建方法，先执行 `uv sync --frozen`。运行 `pwsh -NoProfile -File tests/acceptance.ps1 -Step parsing` 做专项验证。完整回归改用 full。手测另行运行 demo，勿并行占用相同端口。

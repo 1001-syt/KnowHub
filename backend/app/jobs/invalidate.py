@@ -18,3 +18,25 @@ def invalidate(s, reason, *conditions):
             lifecycle.cancel(s, jid, reason)
         except lifecycle.Conflict:
             continue
+
+
+def source_changed(s, pid, sid, uid=None):
+    """Only answers by current readers of this published source need a new scope."""
+    from app.db.models import Membership, Project, Revision, Source, SourceReader
+
+    project = s.get(Project, pid)
+    if not project.revision:
+        return
+    pins = s.get(Revision, (pid, project.revision)).snapshots or {}
+    if str(sid) not in pins or not s.get(Source, sid).enabled:
+        return
+    readers = select(Membership.user_id).where(
+        Membership.project_id == pid,
+        (Membership.role == "owner")
+        | Membership.user_id.in_(select(SourceReader.user_id).where(SourceReader.source_id == sid)),
+    )
+    if uid is not None:
+        readers = readers.where(Membership.user_id == uid)
+    invalidate(
+        s, "access_changed", Job.project_id == pid, Job.kind == "answer", Job.user_id.in_(readers)
+    )

@@ -581,3 +581,100 @@ test("125 负责人核对四种解析结果，重导复用并保留局部错误�
     await expect(files).not.toContainText("核对姓名");
   }
 });
+
+test("129 纯源码发布后按授权展示目录和提问入口", async ({ page, browser }) => {
+  await enter(page);
+  await page.getByRole("button", { name: "源码来源" }).click();
+  await page.getByLabel("来源名称").fill("权限样本129");
+  const created = page.waitForResponse(
+    (r) => r.request().method() === "POST" && r.url().endsWith("/sources"),
+  );
+  await page.getByRole("button", { name: "添加来源" }).click();
+  const sid = (await (await created).json()).id;
+  const panel = page.getByRole("region", { name: "导入项目" });
+  await panel
+    .getByLabel("选择项目目录")
+    .setInputFiles(resolve("..", "tests", "fixtures", "parser-sample"));
+  await panel.getByLabel("导入来源").selectOption(String(sid));
+  await panel.getByRole("button", { name: "上传暂存" }).click();
+  await panel.getByRole("checkbox", { name: /整套替换/ }).check();
+  await panel.getByRole("button", { name: "确认替换范围" }).click();
+  await panel
+    .getByRole("button", { name: "发布快照" })
+    .click({ timeout: 30000 });
+  await expect(page.getByRole("region", { name: "已发布项目" })).toContainText(
+    "权限样本129",
+  );
+  const reader = await browser.newPage();
+  await reader.goto(process.env.KH_WEB_ORIGIN!);
+  await reader.getByLabel("账号", { exact: true }).fill("reader");
+  await reader
+    .getByLabel("密码", { exact: true })
+    .fill(process.env.KH_DEMO_PASSWORD!);
+  await reader.getByRole("button", { name: "登录", exact: true }).click();
+  await reader.getByRole("button", { name: /资料演示/ }).click();
+  await expect(reader.getByText("新人导览", { exact: true })).toBeVisible();
+  await expect(reader.getByRole("region", { name: "已发布项目" })).toHaveCount(
+    0,
+  );
+  await page.getByLabel("可读成员 权限样本129").click();
+  await page.getByLabel("允许 reader 读取").click();
+  const section = reader.getByRole("region", { name: "已发布项目" });
+  await section.getByText("项目目录 · 4 个文件").click({ timeout: 15000 });
+  await expect(section).toContainText("部分解析 · 第 2 行");
+  await expect(section).toContainText("技术栈证据");
+  await expect(reader.getByLabel("向当前项目提问")).toBeEnabled();
+  await page.getByLabel("撤销 reader 的读取权限").click();
+  await expect(section).toHaveCount(0, { timeout: 12000 });
+  await reader.close();
+});
+
+test("134 本人回看已更新、移动和删除的源码，另一成员无法打开", async ({
+  page,
+  browser,
+}) => {
+  async function enterHistory(p: Page, user: string) {
+    await p.goto(process.env.KH_WEB_ORIGIN!);
+    await p.getByLabel("账号", { exact: true }).fill(user);
+    await p
+      .getByLabel("密码", { exact: true })
+      .fill(process.env.KH_DEMO_PASSWORD!);
+    await p.getByRole("button", { name: "登录", exact: true }).click();
+    await p.getByRole("button", { name: /源码回看/ }).click();
+  }
+  await enterHistory(page, "editor");
+  await page.getByRole("button", { name: "已校验的源码回答" }).click();
+  const other = await browser.newPage();
+  await enterHistory(other, "reader");
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const [i, status] of ["已有更新", "已移动", "已删除"].entries()) {
+    const response = page.waitForResponse((r) =>
+      r.url().includes("/jobs/references/"),
+    );
+    await page.getByRole("button", { name: "查看原文 " + (i + 1) }).click();
+    const url = (await response).url();
+    const dialog = page.getByRole("dialog", { name: "引用原文" });
+    await expect(dialog).toContainText(status);
+    await expect(dialog).toContainText("快照");
+    await expect(dialog.locator("mark")).toContainText(
+      ["原始长行".repeat(150), "移动前", "删除前"][i],
+    );
+    if (!i) {
+      await expect(dialog).toContainText("中文.py");
+      await expect(dialog).toContainText("login");
+      await expect(dialog).toContainText("第 1–2 行");
+    }
+    expect(
+      await other.evaluate(async (path) => (await fetch(path)).status, url),
+    ).toBe(404);
+    await dialog.getByRole("button", { name: "收起原文" }).click();
+  }
+  await other.getByLabel("搜索源码").fill("登录");
+  await other.getByRole("button", { name: "查找源码" }).click();
+  await other
+    .getByRole("button", { name: /中文.py.*login/ })
+    .first()
+    .click();
+  await expect(other.getByLabel("源码原文")).toContainText("新版");
+  await other.close();
+});

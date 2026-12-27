@@ -136,6 +136,8 @@ class Outbox(Base):
 
 
 class Revision(Base):
+    snapshots: Mapped[dict | None] = mapped_column(JSON)
+    source_pending: Mapped[bool] = mapped_column(server_default="0")
     __tablename__ = "knowledge_revisions"
     project_id: Mapped[int] = mapped_column(ForeignKey("projects.id"), primary_key=True)
     number: Mapped[int] = mapped_column(primary_key=True)
@@ -239,6 +241,7 @@ def protect_versions(session, context, instances):
                 SourcePolicy,
                 FileVersion,
                 SourceAnalysis,
+                SourceEvidence,
             ),
         ):
             raise TypeError("immutable version")
@@ -419,6 +422,7 @@ class SourceStage(Base):
 
 
 class SourceRequest(Base):
+    seal: Mapped[dict | None] = mapped_column(JSON)
     __tablename__ = "source_requests"
     id: Mapped[str] = mapped_column(String(32), primary_key=True)
     stage_id: Mapped[str] = mapped_column(ForeignKey("source_stages.id"), unique=True)
@@ -482,3 +486,53 @@ class SnapshotFile(Base):
     )
     analysis: Mapped[dict | None] = mapped_column(JSON)
     parser_error: Mapped[str | None] = mapped_column(String(32))
+
+    indexed_rows: Mapped[int | None]
+
+
+class SourceHit(Base):
+    __tablename__ = "source_hits"
+    __table_args__ = (
+        Index("ix_hit_name", "snapshot_id", "name", mysql_length={"name": 160}),
+        Index("ix_hit_version", "snapshot_id", "version_id"),
+        Index(
+            "ft_source",
+            "path",
+            "name",
+            "terms",
+            "notes",
+            "body",
+            mysql_prefix="FULLTEXT",
+            mysql_with_parser="ngram",
+        ),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    snapshot_id: Mapped[str] = mapped_column(ForeignKey("source_requests.id"))
+    version_id: Mapped[int] = mapped_column(ForeignKey("file_versions.id"))
+    path: Mapped[str] = mapped_column(String(640, collation="utf8mb4_0900_bin"))
+    name: Mapped[str] = mapped_column(LONGTEXT(collation="utf8mb4_0900_bin"))
+    owner: Mapped[str] = mapped_column(LONGTEXT(collation="utf8mb4_0900_bin"))
+    terms: Mapped[str] = mapped_column(LONGTEXT(collation="utf8mb4_0900_bin"))
+    notes: Mapped[str] = mapped_column(LONGTEXT(collation="utf8mb4_0900_bin"))
+    body: Mapped[str] = mapped_column(LONGTEXT(collation="utf8mb4_0900_bin"))
+    kind: Mapped[str] = mapped_column(String(32))
+    first: Mapped[int]
+    last: Mapped[int]
+
+
+class SourceEvidence(Base):
+    __tablename__ = "source_evidence"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    attempt_id: Mapped[str] = mapped_column(ForeignKey("job_attempts.id"))
+    project_id: Mapped[int] = mapped_column(ForeignKey("projects.id"))
+    source_id: Mapped[int] = mapped_column(ForeignKey("sources.id"))
+    snapshot_id: Mapped[str] = mapped_column(ForeignKey("source_requests.id"))
+    version_id: Mapped[int] = mapped_column(ForeignKey("file_versions.id"))
+    path: Mapped[str] = mapped_column(String(640, collation="utf8mb4_0900_bin"))
+    commit_sha: Mapped[str | None] = mapped_column(String(64))
+    symbol: Mapped[str | None] = mapped_column(LONGTEXT)
+    first: Mapped[int]
+    last: Mapped[int]
+    start: Mapped[int]
+    end: Mapped[int]
+    digest: Mapped[str] = mapped_column(String(64))

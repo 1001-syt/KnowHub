@@ -174,3 +174,23 @@ def test_parsing(isolated_stack, monkeypatch):
     )
     monkeypatch.setenv("KH_WEB_TEST", r"(116|125) ")
     subprocess.run([sys.executable, "tests/phase2_web.py", "--documents"], check=True)
+
+
+def test_release(isolated_stack, monkeypatch):
+    subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "pytest",
+            "-q",
+            "-s",
+            "--tb=short",
+            "tests/test_source_release.py",
+            "-k",
+            os.getenv("KH_RELEASE_FILTER") or "test_",
+        ],
+        check=True,
+    )
+    if not os.getenv("KH_RELEASE_FILTER") or os.getenv("KH_RELEASE_WEB"):
+        monkeypatch.setenv("KH_WEB_TEST", os.getenv("KH_RELEASE_WEB") or r"(129|134) ")
+        subprocess.run([sys.executable, "tests/phase2_web.py", "--documents"], check=True)

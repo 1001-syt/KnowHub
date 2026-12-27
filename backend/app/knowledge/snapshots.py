@@ -4,12 +4,12 @@ from collections import Counter
 
 from app.db.models import FileVersion, SnapshotFile, Source, SourcePath, SourceRequest, SourceStage
 from app.jobs.failures import Failure
+from app.knowledge import source_index
 from app.knowledge.confirmation import verify
 from app.knowledge.project_files import FILE_COUNT, TOTAL_BYTES, project_paths
 from app.knowledge.source_cache import attach
-from app.knowledge.source_parser import LANGUAGES
 from app.knowledge.source_versions import archive, read_version
-from sqlalchemy import or_, select
+from sqlalchemy import select
 
 
 def moves(old, new, removed):
@@ -102,15 +102,10 @@ def store_next(s, rid):
         raise ValueError("inactive request")
     row = s.scalar(
         select(SnapshotFile)
-        .outerjoin(FileVersion, FileVersion.id == SnapshotFile.version_id)
         .where(
             SnapshotFile.request_id == rid,
-            or_(
-                SnapshotFile.version_id.is_(None),
-                FileVersion.category.in_(LANGUAGES)
-                & SnapshotFile.analysis_id.is_(None)
-                & SnapshotFile.parser_error.is_(None),
-            ),
+            SnapshotFile.indexed_rows.is_(None),
+            SnapshotFile.parser_error.is_(None),
         )
         .order_by(SnapshotFile.path)
         .limit(1)
@@ -123,7 +118,9 @@ def store_next(s, rid):
             .limit(1)
         ):
             raise Failure("parser_failure")
-        manifest(s, rid)
+        from app.knowledge.source_release import seal
+
+        request.seal = seal(s, request)
         request.state = "candidate"
         return False
     stage = s.get(SourceStage, request.stage_id)
@@ -137,5 +134,7 @@ def store_next(s, rid):
         version = archive(s, stage, item)
         row.version_id = version.id
     attach(s, row, version)
+    if not row.parser_error:
+        source_index.index_file(s, row, version)
     s.flush()
     return True

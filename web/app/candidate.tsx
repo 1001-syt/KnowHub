@@ -12,6 +12,8 @@ const failureLabels: Record<string, string> = {
 };
 
 const labels = {
+  published: "已发布",
+  unchanged: "文件未变化，保留原快照",
   pending: "等待处理",
   running: "正在处理",
   candidate: "候选已就绪，尚未发布",
@@ -19,7 +21,7 @@ const labels = {
   cancelled: "任务已取消，尚未发布",
 };
 
-type Tree = {
+export type Tree = {
   entries: (
     | { path: string; type: "directory" }
     | {
@@ -55,17 +57,26 @@ function counts(values: Record<string, number>) {
   );
 }
 
-function CandidateTree({ tree, total }: { tree: Tree; total: number }) {
+export function CandidateTree({
+  tree,
+  total,
+  published,
+}: {
+  tree: Tree;
+  total: number;
+  published?: boolean;
+}) {
   const [limit, setLimit] = useState(100);
 
   return (
     <details className="my-3">
       <summary className="cursor-pointer font-semibold">
-        候选目录 · {total} 个文件
+        {" "}
+        {published ? "项目目录" : "候选目录"} · {total} 个文件
       </summary>
       <p>文件类型 · {counts(tree.categories)}</p>
       <p>语言 · {counts(tree.languages)}</p>
-      <ul className="results" aria-label="候选路径">
+      <ul className="results" aria-label={published ? "项目路径" : "候选路径"}>
         {tree.entries.slice(0, limit).map((entry) => (
           <li
             key={entry.path}
@@ -83,8 +94,12 @@ function CandidateTree({ tree, total }: { tree: Tree; total: number }) {
                 <small>版本 #{entry.version_id}</small>
                 {entry.analysis && (
                   <small className="w-full">
-                    {entry.analysis.reused ? "复用解析" : "本次解析"} ·{" "}
-                    {entry.analysis.definitions} 个定义 ·{" "}
+                    {published
+                      ? "静态解析"
+                      : entry.analysis.reused
+                        ? "复用解析"
+                        : "本次解析"}{" "}
+                    · {entry.analysis.definitions} 个定义 ·{" "}
                     {entry.analysis.chunks} 个片段
                     {entry.category === "tsx" && (
                       <> · {entry.analysis.uses} 处组件使用</>
@@ -143,6 +158,7 @@ export default function Candidate({
   stagePath: string;
   unavailable: (status: number) => void;
 }) {
+  const [publishing, setPublishing] = useState(false);
   const [progress, setProgress] = useState<Progress>();
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
@@ -195,6 +211,30 @@ export default function Candidate({
       )}
       {progress?.state === "candidate" && progress.stack && (
         <Technology stack={progress.stack} />
+      )}
+      {progress?.state === "candidate" && (
+        <button
+          disabled={publishing}
+          onClick={async () => {
+            setPublishing(true);
+            setError("");
+            try {
+              const result = await api<{ state: "published" | "unchanged" }>(
+                stagePath + "/publish",
+                {},
+              );
+              setProgress({ ...progress, state: result.state });
+              window.dispatchEvent(new Event("kh-published"));
+            } catch (e) {
+              if (e === 403 || e === 404) return lostAccess(e);
+              setError(serviceError(e, "发布未完成，请重新核对基准与文件。"));
+            } finally {
+              setPublishing(false);
+            }
+          }}
+        >
+          {publishing ? "正在发布…" : "发布快照"}
+        </button>
       )}
       {error && (
         <div className="tools">

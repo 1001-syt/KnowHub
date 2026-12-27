@@ -1,6 +1,7 @@
 "use client";
 import Management from "./management";
 import { api } from "./client";
+import Published from "./published";
 import Guide from "./guide";
 import Members from "./members";
 import SourceManagement from "./source-management";
@@ -21,6 +22,7 @@ type Person = {
   must_change: boolean;
 };
 type Project = {
+  status: string;
   id: number;
   name: string;
   description: string;
@@ -345,6 +347,7 @@ export default function Page() {
                 expired={expired}
               />
             )}
+            <Published key={"published" + selected.id} pid={selected.id} />
             <Documents
               revision={revision}
               key={selected.id}
@@ -375,6 +378,9 @@ export default function Page() {
                       </div>
                       <strong>{p.name}</strong>
                       <p>{p.description}</p>
+                      <small>
+                        {p.status === "ready" ? "资料可用" : "暂无有效资料"}
+                      </small>
                       <div>
                         进入工作区
                         <ArrowRightIcon />

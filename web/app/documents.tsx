@@ -365,7 +365,7 @@ export default function Documents({
             onChange={(e) => setFilter(e.target.value)}
           />
           {!filtered.length && (
-            <p>{docs.length ? "未找到匹配文档" : "资料尚未准备好"}</p>
+            <p>{docs.length ? "未找到匹配文档" : "暂无手工文档"}</p>
           )}
           {Object.entries(groups).map(([folder, rows]) => (
             <details open key={folder}>

@@ -66,8 +66,9 @@ class Ask(BaseModel):
 
 @router.post("/{cid}/questions", status_code=202)
 async def submit_question(pid: int, cid: int, body: Ask, user: Ready, s: Session):
-    from app.db.models import Job, ModelConfiguration, Project, Question, RevisionEntry
+    from app.db.models import Job, ModelConfiguration, Project, Question
     from app.jobs import lifecycle
+    from app.knowledge.source_query import availability
 
     await authorize(s, pid, user.id, "content")
     await s.refresh(user, with_for_update={"read": True})
@@ -87,7 +88,7 @@ async def submit_question(pid: int, cid: int, body: Ask, user: Ready, s: Session
             raise HTTPException(409)
         return {"id": prior.id}
     rev = (await s.get(Project, pid)).revision
-    if not await s.scalar(select(RevisionEntry).filter_by(project_id=pid, number=rev).limit(1)):
+    if await availability(s, pid, user.id, rev) == "empty":
         raise HTTPException(409)
     model = await s.scalar(select(ModelConfiguration).filter_by(active=True, verified=True))
     if not model:
@@ -104,9 +105,11 @@ async def submit_question(pid: int, cid: int, body: Ask, user: Ready, s: Session
 @router.get("/{cid}/messages")
 async def messages(pid: int, cid: int, user: Ready, s: Session):
     from app.db.models import Answer, Job, Question
+    from app.domain.sources import hidden_answers
     from app.jobs.failures import message
 
     await read(pid, cid, user, s)
+    hidden = await hidden_answers(s, pid, user.id)
     rows = await s.execute(
         select(Job, Question.text, Answer.content)
         .join(Question, Question.job_id == Job.id)
@@ -131,4 +134,5 @@ async def messages(pid: int, cid: int, user: Ready, s: Session):
             "content": content if job.state == "succeeded" else None,
         }
         for job, text, content in rows
+        if job.id not in hidden
     ]

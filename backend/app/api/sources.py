@@ -8,6 +8,7 @@ from app.db.models import Audit, Membership, Source, SourcePolicy, SourceReader,
 from app.domain.access import require_owner
 from app.domain.members import lock_project
 from app.domain.sources import CATEGORIES, Category, readable_sources
+from app.jobs.invalidate import source_changed
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, field_validator
 from sqlalchemy import select
@@ -68,6 +69,8 @@ async def create(pid: int, fields: NewSource, user: Ready, s: Session):
 async def update(pid: int, sid: int, fields: SourceState, user: Ready, s: Session):
     row = await managed_source(s, pid, sid, user.id)
     if row.enabled != fields.enabled:
+        if not fields.enabled:
+            await s.run_sync(source_changed, pid, sid)
         row.enabled = fields.enabled
         action = "source.enable" if fields.enabled else "source.disable"
         s.add(Audit(actor_id=user.id, project_id=pid, target_id=sid, action=action))
@@ -120,6 +123,7 @@ async def edit_reader(request: Request, pid: int, sid: int, uid: int, user: Read
     else:
         if grant is None:
             return
+        await s.run_sync(source_changed, pid, sid, uid)
         await s.delete(grant)
     s.add(
         Audit(
@@ -182,6 +186,8 @@ async def change_policy(pid: int, sid: int, fields: PolicyChange, user: Ready, s
         raise HTTPException(409)
     if set(fields.allowed) == set(current["allowed"]):
         return current
+    if set(current["allowed"]) - set(fields.allowed):
+        await s.run_sync(source_changed, pid, sid)
     row = SourcePolicy(
         source_id=sid,
         version=fields.version + 1,

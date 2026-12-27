@@ -1,6 +1,12 @@
 # KnowHub
 
-当前迁移为 p125。见[阶段十四实测](tests/reports/phase-14.md)、[阶段十三实测](tests/reports/phase-13.md)、[阶段十二实测](tests/reports/phase-12.md)、[阶段十一实测](tests/reports/phase-11.md)、[部署与回退](deploy/release.md)和[备份与恢复](deploy/recovery.md)。首版 p67 的[交付记录](tests/reports/phase-9.md)及下文各阶段笔记保留当时的环境信息。
+当前迁移为 p133。见[阶段十五实测](tests/reports/phase-15.md)、[阶段十四实测](tests/reports/phase-14.md)、[阶段十三实测](tests/reports/phase-13.md)、[阶段十二实测](tests/reports/phase-12.md)、[阶段十一实测](tests/reports/phase-11.md)、[部署与回退](deploy/release.md)和[备份与恢复](deploy/recovery.md)。首版 p67 的[交付记录](tests/reports/phase-9.md)及下文各阶段笔记保留当时的环境信息。
+
+## 阶段十五 · 发布与源码检索
+
+负责人核对候选目录后选择“发布快照”。发布时复核基准、原件和索引，同一事务切换该来源并生成项目修订。旧候选需重新导入。获得来源授权的成员可以查看目录、语言和技术依据，输入中文搜索，或按符号、来源、相对路径与所属类定位。每次最多读取 60 行、16 KiB。
+
+纯源码项目可进入问答。源码导览保留待办，pi 的源码工具将在阶段十六接入。历史引用复验使用隔离的测试回答。复验及限制见[验收说明](deploy/acceptance.md)。下文保留各阶段当时的状态。
 
 ## 阶段十四 · 静态解析源码
 

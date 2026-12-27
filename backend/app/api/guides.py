@@ -42,7 +42,12 @@ def view(g):
 async def overview(pid: int, user: Ready, s: Session):
     p = await s.get(Project, pid, with_for_update={"read": True})
     await authorize(s, pid, user.id, "content")
-    if not await populated(s, p):
+    from app.knowledge.source_query import availability
+
+    state = await availability(s, pid, user.id, p.revision)
+    if state == "sources":
+        return {"state": "pending", "revision": p.revision, "guide": None}
+    if state == "empty":
         return {"state": "empty", "revision": p.revision, "guide": None}
     g = await s.scalar(
         select(Guide)

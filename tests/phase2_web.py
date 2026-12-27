@@ -262,6 +262,10 @@ def main():
                     .encrypt(f"{row.id}:offline".encode())
                     .decode()
                 )
+                if "134" in os.getenv("KH_WEB_TEST", "") or os.getenv("KH_WEB_TEST") == ".*":
+                    from source_history_sample import seed
+
+                    seed(s, row.id)
                 s.commit()
             stack.enter_context(isolated_broker())
 

@@ -1,6 +1,6 @@
 from app.api.admin import Admin
 from app.api.auth import Ready, Session
-from app.db.models import Audit, Document, Membership, Project, User
+from app.db.models import Audit, Membership, Project, User
 from app.domain.access import require_owner
 from app.domain.members import lock_project, require_other_owner
 from fastapi import APIRouter, HTTPException, Request
@@ -126,6 +126,7 @@ async def edit_owner(request: Request, pid: int, uid: int, admin: Admin, s: Sess
 @router.get("/projects")
 async def my_projects(user: Ready, s: Session):
     from app.domain.access import memberships
+    from app.knowledge.source_query import availability
 
     query = (
         memberships(user.id)
@@ -135,9 +136,7 @@ async def my_projects(user: Ready, s: Session):
             Project.name,
             Project.description,
             Membership.role,
-            select(Document.id)
-            .where(Document.project_id == Project.id, Document.current_id.is_not(None))
-            .exists(),
+            Project.revision,
         )
         .order_by(Project.id)
     )
@@ -147,9 +146,11 @@ async def my_projects(user: Ready, s: Session):
             "name": name,
             "description": description,
             "role": role,
-            "status": "ready" if present else "no_documents",
+            "status": "ready"
+            if await availability(s, pid, user.id, revision) != "empty"
+            else "no_documents",
         }
-        for pid, name, description, role, present in await s.execute(query)
+        for pid, name, description, role, revision in await s.execute(query)
     ]
 
 

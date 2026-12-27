@@ -7,6 +7,7 @@ from starlette.exceptions import HTTPException
 from app.api import (
     admin,
     auth,
+    code,
     conversations,
     documents,
     guides,
@@ -39,6 +40,7 @@ def create_app() -> FastAPI:
     )
 
     api.include_router(auth.router)
+    api.include_router(code.router)
     api.include_router(conversations.router)
     api.include_router(projects.router)
     api.include_router(sources.router)

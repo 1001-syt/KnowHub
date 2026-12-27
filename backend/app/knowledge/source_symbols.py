@@ -48,6 +48,7 @@ def extract(source, root, language):
     aliases = export_aliases(root) if language != "python" else {}
     imports = component_imports(root) if language == "tsx" else {}
     uses = []
+    comments = []
     errors = []
     boundaries = []
     stack = [(n, 0) for n in reversed(root.named_children)]
@@ -61,6 +62,8 @@ def extract(source, root, language):
             continue
         if node.type in ("block", "statement_block", "class_body"):
             boundaries.extend(n.end_byte for n in node.named_children)
+        if node.type == "comment":
+            comments.append(source.span(node.start_byte, node.end_byte))
         definition = None
         if language == "python":
             definition = python_definition(node, symbols[parent]["kind"])
@@ -81,7 +84,13 @@ def extract(source, root, language):
     from app.knowledge.source_chunks import chunks
 
     parts = list(chunks(source, symbols, errors, boundaries))
-    return {"symbols": symbols, "uses": uses, "errors": errors, "chunks": parts}
+    return {
+        "symbols": symbols,
+        "uses": uses,
+        "errors": errors,
+        "chunks": parts,
+        "comments": comments,
+    }
 
 
 JS_KINDS = {

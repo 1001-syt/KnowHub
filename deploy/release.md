@@ -26,13 +26,15 @@ pnpm --filter @knowhub/web build
 ## 发布材料
 
 - 以 release-files.sha256 对照本次代码、锁文件与部署文件。Python 3.13.18、uv 0.14.0、Node 24.24.0、pnpm 9.15.2、pi 1.10.0，应用以 KH_RELEASE 标记 knowhub-python、knowhub-web、knowhub-pi。Nginx 1.30.0-alpine、MySQL 8.4.13、Redis 7.4.12-alpine。现场构建后登记镜像 ID 与不可变摘要，保留前一版镜像、配置和数据库快照，禁止复用发布号。
-- Alembic p125，内部协议 v1，导览 guide-v1。路径 NFC、区分大小写、UTF-8 Markdown、原文 SHA-256、按章节及千字符切块、MySQL ngram 2 且禁停用词。处理规则版本以 manifest 中 paths、markdown、split、indexing、evidence、prompt 的文件哈希为准。
+- Alembic p133，内部协议 v1，导览 guide-v1。路径 NFC、区分大小写、UTF-8 Markdown、原文 SHA-256、按章节及千字符切块、MySQL ngram 2 且禁停用词。处理规则版本以 manifest 中 paths、markdown、split、indexing、evidence、prompt 的文件哈希为准。
 - 发布前确认原文卷可由 UID 10001 写入并支持硬链接，单独的费用目录由 UID 1000 写入。开发验收期间只能使用同一本 deepseek-costs.json，不可通过换空卷重置额度。先停用旧调用端，转移经核验的账本，确保锁文件与未结算预留已核对。
 - 在仓库外准备权限 0600 的环境文件。KH_RELEASE 为唯一发布标签，KH_LAN_IP 为内网地址，KH_DOMAIN 为证书域名（不含协议），KH_TLS_DIR 为含 fullchain.pem、privkey.pem 的绝对路径，KH_BUDGET_DIR 为费用目录绝对路径。KH_DB_PASSWORD、KH_ROOT_PASSWORD、KH_REDIS_PASSWORD 各用不同的高熵十六进制串。KH_SERVICE_KEY、KH_EXECUTION_KEY 各用独立 32 字节随机数编码为 64 位十六进制。KH_MODEL_MASTER_KEY 使用独立 Fernet 密钥。密钥由服务端生成保管，禁止放入构建目录或浏览器。
 - 本机用测试变量运行 Compose config -q，Git Bash 检查三个脚本语法。正式部署下列流程尚未在 Linux 运行。先按 recovery.md 停写备份，限制网关 443 仅供内网和公司 VPN，禁止暴露其他端口。在单机上设置 KH_ENV_FILE 为环境文件的绝对路径，从仓库根运行 `bash deploy/release.sh`。脚本锁定发布、构建、停业务、等待数据服务健康、一次性升级、检查版本并启动。首次空库用同一个环境文件运行 `docker compose --env-file "$KH_ENV_FILE" -f deploy/production.yaml exec api python -m app.bootstrap`，交互创建首位管理员。
 - 在正式入口检查证书链、登录与 CSRF、两个队列、导入、历史引用及断流重连，重启核对原文哈希。远程未连 VPN 应不可达，连入后无登录及无项目权限仍须拒绝。以上为上线条件，尚未签收。
 
 阶段十二从 p97 依次升级到 p103、p106、p107。新增 source_stages 和 source_requests，sources 增加用于比较的摘要数据。源码暂存使用私有原文卷下独立的 project-stage 目录，不得公开挂载。旧版备份脚本仅打包 stage 和 versions。旧备份恢复前需单独核对在途批次，保留对应私有卷。
+
+阶段十五由 p125 依次升至 p126、p127、p133。停写后备份数据库与原件，核对 MySQL ngram，升级迁移并同步部署 API、Worker 与 Web。source_hits 含源码片段，source_evidence 保存引用绑定。两表及其备份沿用原件访问边界。旧候选不自动补算，需重新导入。上线核对授权成员检索和撤权后拒读。含发布数据时从升级前备份恢复。
 
 阶段十四由 p113 升到 p125，增加 source_analyses 和候选文件的解析摘要、故障与关联。先停写备份，再同步锁文件、迁移并启动同版服务。解析结果含受限源码派生信息，备份按原件权限保管。解析器通过服务 Python 的隔离模式加载，语法包必须安装到服务环境。不可依赖仓库目录或 PYTHONPATH 临时加载。已有来源任务时降级会被拦截，应整体恢复升级前备份。
 
@@ -42,4 +44,4 @@ pnpm --filter @knowhub/web build
 
 构建失败保留原服务。迁移非零退出不再开启业务。MySQL DDL 可能部分提交，不能只看版本号。保留故障目标与日志并关闭入口。若结构和规则与旧版完全兼容，切回上版代码、环境和对应镜像，禁止重新用新版覆盖旧标签。否则按 recovery.md 在空环境恢复同一时点数据库与原文，切回原应用密钥，撤销登录并复核成员，重建队列后再开放。禁止直接回退含业务数据的表或用 down -v 清卷。恢复点以后的写入须单独核对。
 
-tests/release_drill.py 在全新临时库从 p66 升到当前迁移头 p125，退到 p66，注入同名表导致迁移失败并验证启动脚本拦截，清除人为故障再升到当前迁移头 p125。仅回退空检查点表和空来源相关表，保留独立标记数据。这只验证迁移和启动控制，尚未演练实机镜像切换。
+tests/release_drill.py 在全新临时库从 p66 升到当前迁移头 p133，退到 p66，注入同名表导致迁移失败并验证启动脚本拦截，清除人为故障再升到当前迁移头 p133。仅回退空检查点表和空来源相关表，保留独立标记数据。这只验证迁移和启动控制，尚未演练实机镜像切换。

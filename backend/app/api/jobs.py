@@ -30,6 +30,11 @@ async def visible(s, jid, uid):
         ):
             raise HTTPException(404)
         owner = conversation.user_id
+        if job.state == "succeeded":
+            from app.domain.sources import hidden_answers
+
+            if job.id in await hidden_answers(s, job.project_id, uid):
+                raise HTTPException(404)
     try:
         await authorize(s, job.project_id, uid, action, owner)
     except HTTPException as exc:
@@ -65,9 +70,17 @@ async def events(jid: str, user: Ready, s: Session, after: int = Query(0, ge=0, 
 
 @router.get("/references/{key}")
 async def reference(key: str, user: Ready, s: Session):
-    from app.db.models import Attempt, Document, DocumentVersion, Evidence, SourceBlock
+    from app.db.models import (
+        Attempt,
+        Document,
+        DocumentVersion,
+        Evidence,
+        SourceBlock,
+        SourceEvidence,
+    )
 
-    ref = await s.get(Evidence, key)
+    code = await s.get(SourceEvidence, key)
+    ref = code or await s.get(Evidence, key)
     if not ref:
         raise HTTPException(404)
     attempt = await s.get(Attempt, ref.attempt_id)
@@ -78,6 +91,15 @@ async def reference(key: str, user: Ready, s: Session):
         or job.kind not in ("answer", "overview")
     ):
         raise HTTPException(404)
+    if code:
+        from app.knowledge.source_read import history
+
+        if job.kind != "answer":
+            raise HTTPException(404)
+        try:
+            return await s.run_sync(history, job, code)
+        except (LookupError, ValueError, OSError):
+            raise HTTPException(404) from None
     version = await s.get(DocumentVersion, ref.version_id)
     doc = await s.get(Document, version.document_id)
     if doc.project_id != job.project_id:

@@ -88,3 +88,20 @@ def can_send(s: Session, pid: int, sid: int, uid: int, version: int, category: s
         .with_for_update(read=True)
     )
     return current is not None and current.version == version and getattr(current, category)
+
+
+async def hidden_answers(s, pid, uid):
+    """Never replay answer content or draft events derived from a revoked source."""
+    from app.db.models import Attempt, Job, SourceEvidence
+
+    allowed = readable_sources(pid, uid).with_only_columns(Source.id)
+    return set(
+        await s.scalars(
+            select(Job.id)
+            .join(Attempt, Attempt.id == Job.attempt_id)
+            .join(SourceEvidence, SourceEvidence.attempt_id == Attempt.id)
+            .where(
+                Job.project_id == pid, Job.user_id == uid, SourceEvidence.source_id.not_in(allowed)
+            )
+        )
+    )

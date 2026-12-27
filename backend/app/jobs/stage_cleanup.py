@@ -7,7 +7,7 @@ from app.db.models import SourceRequest, SourceStage
 from app.knowledge.staging import Staging
 from sqlalchemy import and_, or_, select
 
-FINISHED = ("succeeded", "failed", "cancelled", "candidate")
+FINISHED = ("succeeded", "failed", "cancelled", "candidate", "published", "unchanged")
 
 
 def collect(s, stage_id=None):

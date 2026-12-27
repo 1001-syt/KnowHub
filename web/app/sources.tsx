@@ -2,13 +2,33 @@ import { useState, useRef, useEffect } from "react";
 import { api } from "./client";
 import dynamic from "next/dynamic";
 const Reader = dynamic(() => import("./markdown"));
-type Reference = {
+type SourceReference = {
+  kind: "source";
   path: string;
   version: number;
-  status: string;
-  document_id: number;
-  blocks: { position: number; line: number; section: string; text: string }[];
+  snapshot_id: string;
+  commit_sha: string | null;
+  symbol: string | null;
+  first: number;
+  last: number;
+  text: string;
+  status: "deleted" | "updated" | "moved" | "current";
 };
+type Reference =
+  | SourceReference
+  | {
+      kind?: "document";
+      path: string;
+      version: number;
+      status: string;
+      document_id: number;
+      blocks: {
+        position: number;
+        line: number;
+        section: string;
+        text: string;
+      }[];
+    };
 export function Sources({
   refs,
   pid,
@@ -75,33 +95,68 @@ export function Sources({
           }}
           className="citation"
         >
-          <strong>
-            {source.path} · v{source.version}
-          </strong>
-          {source.status !== "current" && (
-            <p>
-              {source.status === "deleted"
-                ? "该文档已删除，仅展示历史引用。"
-                : "该文档已有更新，以下为引用时的原文。"}
-            </p>
-          )}
-          {source.blocks.map((b) => (
-            <div key={b.position}>
-              <small>
-                {b.section || "前言"} · 第 {b.line} 行
+          {source.kind === "source" ? (
+            <>
+              <strong className="break-all">
+                {source.path} · 版本 #{source.version}
+              </strong>
+              <small className="break-all">
+                {source.commit_sha
+                  ? "提交 " + source.commit_sha
+                  : "快照 " + source.snapshot_id}
               </small>
-              <mark>{b.text}</mark>
-            </div>
-          ))}
-          {source.status !== "deleted" && (
-            <button className="quiet" onClick={() => read(source.document_id)}>
-              阅读当前文档
-            </button>
-          )}
-          {text && (
-            <article>
-              <Reader text={text} />
-            </article>
+              <p>
+                {
+                  {
+                    deleted: "文件已删除",
+                    updated: "文件已有更新",
+                    moved: "文件已移动",
+                    current: "当前版本",
+                  }[source.status]
+                }{" "}
+                · 引用时原文
+              </p>
+              <small>
+                {source.symbol || "文件"} · 第 {source.first}–{source.last} 行
+              </small>
+              <pre className="sourceExcerpt">
+                <mark>{source.text}</mark>
+              </pre>
+            </>
+          ) : (
+            <>
+              <strong>
+                {source.path} · v{source.version}
+              </strong>
+              {source.status !== "current" && (
+                <p>
+                  {source.status === "deleted"
+                    ? "该文档已删除，仅展示历史引用。"
+                    : "该文档已有更新，以下为引用时的原文。"}
+                </p>
+              )}
+              {source.blocks.map((b) => (
+                <div key={b.position}>
+                  <small>
+                    {b.section || "前言"} · 第 {b.line} 行
+                  </small>
+                  <mark>{b.text}</mark>
+                </div>
+              ))}
+              {source.status !== "deleted" && (
+                <button
+                  className="quiet"
+                  onClick={() => read(source.document_id)}
+                >
+                  阅读当前文档
+                </button>
+              )}
+              {text && (
+                <article>
+                  <Reader text={text} />
+                </article>
+              )}
+            </>
           )}
           <button
             className="quiet"

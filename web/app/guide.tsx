@@ -89,6 +89,11 @@ export default function Guide({
           {owner ? "请在下方导入 Markdown 文档。" : "请等待负责人上传资料。"}
         </p>
       )}
+      {data?.state === "pending" && (
+        <p>
+          源码已发布，导览尚未生成。可进入问答或浏览下方目录，当前问答尚未接入源码工具。
+        </p>
+      )}
       {data?.state === "generating" && (
         <p role="status">导览正在生成，可先阅读项目资料。</p>
       )}
@@ -136,7 +141,8 @@ export default function Guide({
         project={project}
         expired={expired}
         enabled={
-          !!data && ["ready", "generating", "failed"].includes(data.state)
+          !!data &&
+          ["ready", "generating", "failed", "pending"].includes(data.state)
         }
       />
     </section>

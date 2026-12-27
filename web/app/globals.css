@@ -754,3 +754,18 @@ select {
   margin-top: 12px;
   padding-top: 12px;
 }
+
+.sourceExcerpt,
+.citation .sourceExcerpt mark {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  max-width: 100%;
+  tab-size: 4;
+  line-height: 1.7;
+}
+.sourceExcerpt {
+  padding-block: 12px;
+  max-height: 60vh;
+  overflow: auto;
+}

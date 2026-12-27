@@ -223,3 +223,24 @@ async def progress(
         except ValueError:
             raise HTTPException(409) from None
     return result
+
+
+@router.post("/{bid}/publish")
+async def publish(pid: int, sid: int, bid: str, user: Ready, s: Session):
+    from app.knowledge.source_release import release
+
+    source = await managed_source(s, pid, sid, user.id)
+    stage = await s.scalar(
+        select(SourceStage)
+        .filter_by(id=bid, source_id=sid, project_id=pid, user_id=user.id)
+        .with_for_update()
+    )
+    if not source.enabled or not stage:
+        raise HTTPException(404)
+    try:
+        result = await s.run_sync(release, source, stage)
+        await s.commit()
+        return result
+    except (ValueError, OSError):
+        await s.rollback()
+        raise HTTPException(409) from None

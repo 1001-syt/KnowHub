@@ -15,7 +15,7 @@ def versions(s, pid, number):
     return dict(rows.all())
 
 
-def revise(s, pid, changes):
+def revise(s, pid, changes, *, source=None):
     pairs = list(changes)
     if len(dict(pairs)) != len(pairs):
         raise ValueError("duplicate document")
@@ -30,7 +30,11 @@ def revise(s, pid, changes):
         else:
             docs[document] = version
     number = previous + 1
-    s.add(Revision(project_id=pid, number=number))
+    pinned = dict(s.get(Revision, (pid, previous)).snapshots or {}) if previous else {}
+    if source:
+        sid, rid = source
+        pinned[str(sid)] = rid
+    s.add(Revision(project_id=pid, number=number, snapshots=pinned, source_pending=bool(pinned)))
     s.flush()
     s.add_all(
         RevisionEntry(project_id=pid, number=number, document_id=d, version_id=v)
