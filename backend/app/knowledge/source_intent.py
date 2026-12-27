@@ -1,0 +1,117 @@
+"""Separate implementation evidence from written reasons and dated status."""
+
+import re
+
+from app.knowledge.source_search import search
+
+MISSING_REASON = "决策依据未说明"
+MISSING_STATUS = "进度缺少日期和状态"
+
+
+def route(s, job, data, reg):
+    q = data["question"]
+    needs_reason = re.search(r"为何|为什么|动机|原因|选型|why\b", q, re.IGNORECASE)
+    needs_status = re.search(r"何时|什么时候|进度|进展|上线|when\b", q, re.IGNORECASE)
+    implementation = not (needs_reason or needs_status) or re.search(
+        r"实现|怎么做|如何做|返回|怎么调用|怎么运行|如何调用|代码在哪", q
+    )
+    items = []
+    if needs_reason or needs_status:
+        notes = [(r["body"], r["id"]) for r in data["evidence"]]
+        for hit in search(s, job.project_id, job.user_id, q[:256], documents_only=True)["hits"]:
+            try:
+                row = reg.offer_source(
+                    s,
+                    hit["snapshot_id"],
+                    hit["version_id"],
+                    hit["first"],
+                    min(hit["last"], hit["first"] + 59),
+                )
+                notes.append((row["text"], row["id"]))
+            except ValueError:
+                continue
+        for needed, missing, pattern in [
+            (needs_reason, MISSING_REASON, r"因为|原因|理由|为了|由于|动机|because"),
+            (
+                needs_status,
+                MISSING_STATUS,
+                r"^(?=.*(?:20\d\d[-年/.]\d{1,2}[-月/.]\d{1,2}))(?=.*(?:上线|发布|完成|延期|计划|进行中|取消))",
+            ),
+        ]:
+            if not needed:
+                continue
+            found = [
+                {"text": line[:600], "refs": [key]}
+                for body, key in notes
+                for line in body.splitlines()
+                if (not data.get("topic") or data["topic"].casefold() in line.casefold())
+                and re.search(pattern, line[:600], re.IGNORECASE)
+                and "？" not in line
+                and "?" not in line
+            ]
+            items.extend(found[:3] or [{"text": missing, "refs": []}])
+    data["task"] = (
+        "只回答实现部分，先查源码。动机与进度由服务端另行核对，不在此回答。"
+        if items
+        else "实现问题优先查源码，读取具体行段并引用。"
+    )
+    return bool(implementation), items
+
+
+def resolve(s, job, data, previous):
+    """Use prior identifiers only for lookup, never as evidence or model history."""
+    from app.db.models import Job, SourceEvidence
+    from app.knowledge.source_query import definitions
+    from sqlalchemy import select
+
+    q = data["question"]
+
+    def query(name):
+        return definitions(s, job.project_id, job.user_id, name)
+
+    words = re.findall(r"[a-zA-Z_$][a-zA-Z_$0-9]*", q)[:8]
+    hits = next((rows for name in words if (rows := query(name))), [])
+    if not hits and re.search("模块|目录|文件|那个|这个|返回|现在|它|再看|更新后|呢|路径", q):
+        prior = s.scalar(
+            select(SourceEvidence)
+            .join(Job, Job.attempt_id == SourceEvidence.attempt_id)
+            .where(
+                Job.conversation_id == job.conversation_id,
+                Job.state == "succeeded",
+                SourceEvidence.symbol.is_not(None),
+            )
+            .order_by(Job.created_at.desc(), Job.id.desc())
+            .limit(1)
+        )
+        if prior and "模块" not in q:
+            hits = [
+                h
+                for h in query(prior.symbol)
+                if h["path"] == prior.path and h["source_id"] == prior.source_id
+            ]
+            if not hits:
+                return "现有资料未说明"
+        else:
+            for _, text in previous:
+                for name in re.findall(r"[a-zA-Z_$][a-zA-Z_$0-9]*", text)[:8]:
+                    hits = query(name)
+                    if hits:
+                        break
+                if hits:
+                    break
+    if len(hits) > 1:
+        chosen = [
+            h
+            for h in hits
+            if h["path"] in q
+            or h["name"] in q
+            or (h["owner"] and h["owner"] in q)
+            or any(part in q for part in h["path"].split("/")[:-1])
+        ]
+        if len(chosen) != 1:
+            return "请问要查看哪个来源、文件或类中的同名定义？"
+        hits = chosen
+    if hits:
+        hit = hits[0]
+        data.update(topic=hit["symbol"], module=hit["path"])
+        return hit

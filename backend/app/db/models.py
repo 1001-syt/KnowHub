@@ -328,7 +328,11 @@ class Answer(Base):
 
 class Guide(Base):
     __tablename__ = "guides"
-    __table_args__ = (UniqueConstraint("project_id", "revision"),)
+    __table_args__ = (
+        UniqueConstraint(
+            "project_id", "revision", "model_id", "prompt", name="uq_guide_configuration"
+        ),
+    )
     job_id: Mapped[str] = mapped_column(ForeignKey("jobs.id"), primary_key=True)
     project_id: Mapped[int] = mapped_column(ForeignKey("projects.id"))
     revision: Mapped[int]
@@ -536,3 +540,21 @@ class SourceEvidence(Base):
     start: Mapped[int]
     end: Mapped[int]
     digest: Mapped[str] = mapped_column(String(64))
+
+
+class SourceGuide(Base):
+    """One shared generation per effective scope, independent of the first reader."""
+
+    __tablename__ = "source_guides"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["project_id", "revision"],
+            ["knowledge_revisions.project_id", "knowledge_revisions.number"],
+        ),
+    )
+    project_id: Mapped[int] = mapped_column(primary_key=True)
+    revision: Mapped[int] = mapped_column(primary_key=True)
+    scope: Mapped[str] = mapped_column(String(64), primary_key=True)
+    job_id: Mapped[str] = mapped_column(ForeignKey("jobs.id"), unique=True)
+    generated_at: Mapped[datetime | None]
+    content: Mapped[dict | None] = mapped_column(JSON, nullable=True)

@@ -1,5 +1,13 @@
 # KnowHub 本机验收指南
 
+## 阶段十六与十七 · 2026-12-27
+
+本机 p147，38 张业务表。按阶段十三设置环境，构建 agent-runtime，并在设置 `$env:KH_DOCUMENT_TEST="1"` 后构建 Web。运行 `pwsh -NoProfile -File tests/acceptance.ps1 -Step sourceqa`。完整回归用 full。均使用临时实例、独立进程和受控模型。
+
+1. 用 demo 启动，editor 打开“源码问答验收”，新增来源，导入只含 core.py 的目录。示例内容为 `def calc(): return 171`。确认范围并发布，让 reader 可读。默认禁发，reader 仍能从推荐阅读入口核对原文。
+2. 只对本机隔离样本授权“路径与符号”和“源码片段”。reader 提问“calc 如何实现”，打开引用。editor 将同一函数返回值改成 272，再次导入并发布。reader 追问“现在返回什么”，新旧引用分别为 272 和 171。
+3. observer 是无来源授权的项目成员，不能打开上述私人引用或读取该来源。撤销 reader 后复查目录与旧链接。自动化复验详见[阶段报告](../tests/reports/phase-16-17.md)。
+
 ## 阶段十五 · 2026-12-27
 
 迁移头 p133，37 张业务表。先按阶段十三说明完成本机测试构建。在仓库根执行 `pwsh -NoProfile -File tests/acceptance.ps1 -Step release`，自动验证步骤 126～135 和浏览器用例 129、134。完整回归使用 full。临时实例独占端口，请依次运行。

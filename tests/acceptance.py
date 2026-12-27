@@ -194,3 +194,24 @@ def test_release(isolated_stack, monkeypatch):
     if not os.getenv("KH_RELEASE_FILTER") or os.getenv("KH_RELEASE_WEB"):
         monkeypatch.setenv("KH_WEB_TEST", os.getenv("KH_RELEASE_WEB") or r"(129|134) ")
         subprocess.run([sys.executable, "tests/phase2_web.py", "--documents"], check=True)
+
+
+def test_sourceqa(isolated_stack, monkeypatch):
+    if not os.getenv("KH_QA_WEB") or os.getenv("KH_QA_FILTER") not in ("test_143", "test_146"):
+        subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "pytest",
+                "-q",
+                "--tb=short",
+                "tests/test_source_agent.py",
+                "tests/test_source_guide.py",
+                "-k",
+                os.getenv("KH_QA_FILTER") or "test_",
+            ],
+            check=True,
+        )
+    if not os.getenv("KH_QA_FILTER") or os.getenv("KH_QA_WEB"):
+        monkeypatch.setenv("KH_WEB_TEST", os.getenv("KH_QA_WEB") or r"(143|146) ")
+        subprocess.run([sys.executable, "tests/phase2_web.py", "--documents"], check=True)

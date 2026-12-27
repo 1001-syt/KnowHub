@@ -86,6 +86,11 @@ def run(job, aid):
     from app.jobs.worker import PUBLISHED, sessions
     from sqlalchemy import select
 
+    if job.request_key.startswith("sg:"):
+        from app.knowledge.guide_cache import build
+
+        build(sessions(), job)
+        return PUBLISHED
     with sessions().begin() as s:
         guard(s, scope(job))
         if not s.scalar(

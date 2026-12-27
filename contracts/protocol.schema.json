@@ -33,6 +33,24 @@
       "title": "Attempt",
       "type": "object"
     },
+    "Browse": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "const": "browse_directory",
+          "title": "Name",
+          "type": "string"
+        },
+        "directory": {
+          "maxLength": 1024,
+          "title": "Directory",
+          "type": "string"
+        }
+      },
+      "required": ["name", "directory"],
+      "title": "Browse",
+      "type": "object"
+    },
     "Cancel": {
       "additionalProperties": false,
       "properties": {
@@ -64,6 +82,38 @@
       },
       "required": ["version", "run_id", "attempt_id", "kind", "reason"],
       "title": "Cancel",
+      "type": "object"
+    },
+    "Definition": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "const": "find_definition",
+          "title": "Name",
+          "type": "string"
+        },
+        "symbol": {
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Symbol",
+          "type": "string"
+        }
+      },
+      "required": ["name", "symbol"],
+      "title": "Definition",
+      "type": "object"
+    },
+    "DirectoryRow": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        }
+      },
+      "required": ["path"],
+      "title": "DirectoryRow",
       "type": "object"
     },
     "Error": {
@@ -226,6 +276,129 @@
       "title": "Evidence",
       "type": "object"
     },
+    "ExcerptRow": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "locator": {
+          "pattern": "^[A-Za-z0-9._:-]{1,128}$",
+          "title": "Locator",
+          "type": "string"
+        },
+        "first": {
+          "maximum": 2147483647,
+          "minimum": 1,
+          "title": "First",
+          "type": "integer"
+        },
+        "last": {
+          "maximum": 2147483647,
+          "minimum": 1,
+          "title": "Last",
+          "type": "integer"
+        },
+        "symbol": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Symbol"
+        },
+        "id": {
+          "pattern": "^[A-Za-z0-9._:-]{1,128}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": ["path", "locator", "first", "last", "id", "text"],
+      "title": "ExcerptRow",
+      "type": "object"
+    },
+    "Lines": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "const": "read_lines",
+          "title": "Name",
+          "type": "string"
+        },
+        "locator": {
+          "pattern": "^[A-Za-z0-9._:-]{1,128}$",
+          "title": "Locator",
+          "type": "string"
+        },
+        "first": {
+          "maximum": 2147483647,
+          "minimum": 1,
+          "title": "First",
+          "type": "integer"
+        },
+        "last": {
+          "maximum": 2147483647,
+          "minimum": 1,
+          "title": "Last",
+          "type": "integer"
+        }
+      },
+      "required": ["name", "locator", "first", "last"],
+      "title": "Lines",
+      "type": "object"
+    },
+    "LocationRow": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "locator": {
+          "pattern": "^[A-Za-z0-9._:-]{1,128}$",
+          "title": "Locator",
+          "type": "string"
+        },
+        "first": {
+          "maximum": 2147483647,
+          "minimum": 1,
+          "title": "First",
+          "type": "integer"
+        },
+        "last": {
+          "maximum": 2147483647,
+          "minimum": 1,
+          "title": "Last",
+          "type": "integer"
+        },
+        "symbol": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Symbol"
+        }
+      },
+      "required": ["path", "locator", "first", "last"],
+      "title": "LocationRow",
+      "type": "object"
+    },
     "Read": {
       "additionalProperties": false,
       "properties": {
@@ -325,6 +498,83 @@
       "title": "Search",
       "type": "object"
     },
+    "SourceResult": {
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "const": "1",
+          "title": "Version",
+          "type": "string"
+        },
+        "run_id": {
+          "pattern": "^[A-Za-z0-9._:-]{1,128}$",
+          "title": "Run Id",
+          "type": "string"
+        },
+        "attempt_id": {
+          "pattern": "^[A-Za-z0-9._:-]{1,128}$",
+          "title": "Attempt Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "source_result",
+          "title": "Kind",
+          "type": "string"
+        },
+        "request_id": {
+          "pattern": "^[A-Za-z0-9._:-]{1,128}$",
+          "title": "Request Id",
+          "type": "string"
+        },
+        "rows": {
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/DirectoryRow"
+              },
+              {
+                "$ref": "#/$defs/LocationRow"
+              },
+              {
+                "$ref": "#/$defs/ExcerptRow"
+              }
+            ]
+          },
+          "maxItems": 50,
+          "title": "Rows",
+          "type": "array"
+        }
+      },
+      "required": [
+        "version",
+        "run_id",
+        "attempt_id",
+        "kind",
+        "request_id",
+        "rows"
+      ],
+      "title": "SourceResult",
+      "type": "object"
+    },
+    "SourceSearch": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "const": "search_source",
+          "title": "Name",
+          "type": "string"
+        },
+        "query": {
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Query",
+          "type": "string"
+        }
+      },
+      "required": ["name", "query"],
+      "title": "SourceSearch",
+      "type": "object"
+    },
     "Tool": {
       "additionalProperties": false,
       "properties": {
@@ -356,8 +606,12 @@
         "args": {
           "discriminator": {
             "mapping": {
+              "browse_directory": "#/$defs/Browse",
+              "find_definition": "#/$defs/Definition",
               "read_document_sections": "#/$defs/Read",
-              "search_project_documents": "#/$defs/Search"
+              "read_lines": "#/$defs/Lines",
+              "search_project_documents": "#/$defs/Search",
+              "search_source": "#/$defs/SourceSearch"
             },
             "propertyName": "name"
           },
@@ -367,6 +621,18 @@
             },
             {
               "$ref": "#/$defs/Read"
+            },
+            {
+              "$ref": "#/$defs/Browse"
+            },
+            {
+              "$ref": "#/$defs/Definition"
+            },
+            {
+              "$ref": "#/$defs/SourceSearch"
+            },
+            {
+              "$ref": "#/$defs/Lines"
             }
           ],
           "title": "Args"
@@ -392,6 +658,7 @@
       "event": "#/$defs/Event",
       "evidence": "#/$defs/Evidence",
       "run": "#/$defs/Run",
+      "source_result": "#/$defs/SourceResult",
       "tool": "#/$defs/Tool"
     },
     "propertyName": "kind"
@@ -405,6 +672,9 @@
     },
     {
       "$ref": "#/$defs/Evidence"
+    },
+    {
+      "$ref": "#/$defs/SourceResult"
     },
     {
       "$ref": "#/$defs/Tool"

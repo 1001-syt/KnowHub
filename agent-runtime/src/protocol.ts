@@ -3,12 +3,54 @@ import { z } from "zod";
 const id = z.string().regex(/^[A-Za-z0-9._:-]{1,128}$/);
 const text = z.string().min(1);
 const envelope = { version: z.literal("1"), run_id: id, attempt_id: id };
+const query = z.string().min(1).max(256);
+const line = z.int().positive().max(2147483647);
 const args = z.discriminatedUnion("name", [
+  z.strictObject({
+    name: z.literal("browse_directory"),
+    directory: z.string().max(1024),
+  }),
+  z.strictObject({ name: z.literal("find_definition"), symbol: query }),
+  z.strictObject({ name: z.literal("search_source"), query }),
+  z
+    .strictObject({
+      name: z.literal("read_lines"),
+      locator: id,
+      first: line,
+      last: line,
+    })
+    .refine((v) => v.last >= v.first && v.last - v.first < 60),
   z.strictObject({ name: z.literal("search_project_documents"), query: text }),
   z.strictObject({ name: z.literal("read_document_sections"), section_id: id }),
 ]);
 
+const location = {
+  path: text,
+  locator: id,
+  first: line,
+  last: line,
+  symbol: z.string().nullish(),
+};
+const sourceRow = z.union([
+  z.strictObject({ path: text }),
+  z.strictObject(location).refine((v) => v.first <= v.last),
+  z
+    .strictObject({ ...location, id, text: z.string() })
+    .refine(
+      (v) =>
+        v.first <= v.last &&
+        v.last - v.first < 60 &&
+        new TextEncoder().encode(v.text).length <= 16384,
+    ),
+]);
+
 const message = z.discriminatedUnion("kind", [
+  z.strictObject({
+    ...envelope,
+    kind: z.literal("source_result"),
+    request_id: id,
+    rows: z.array(sourceRow).max(50),
+  }),
   z.strictObject({
     ...envelope,
     kind: z.literal("run"),

@@ -1,6 +1,14 @@
 # KnowHub
 
-当前迁移为 p133。见[阶段十五实测](tests/reports/phase-15.md)、[阶段十四实测](tests/reports/phase-14.md)、[阶段十三实测](tests/reports/phase-13.md)、[阶段十二实测](tests/reports/phase-12.md)、[阶段十一实测](tests/reports/phase-11.md)、[部署与回退](deploy/release.md)和[备份与恢复](deploy/recovery.md)。首版 p67 的[交付记录](tests/reports/phase-9.md)及下文各阶段笔记保留当时的环境信息。
+当前迁移为 p147。见[阶段十六与十七实测](tests/reports/phase-16-17.md)、[阶段十五实测](tests/reports/phase-15.md)、[阶段十四实测](tests/reports/phase-14.md)、[阶段十三实测](tests/reports/phase-13.md)、[阶段十二实测](tests/reports/phase-12.md)、[阶段十一实测](tests/reports/phase-11.md)、[部署与回退](deploy/release.md)和[备份与恢复](deploy/recovery.md)。首版 p67 的[交付记录](tests/reports/phase-9.md)及下文各阶段笔记保留当时的环境信息。
+
+## 阶段十六与十七 · 源码问答与新人导览
+
+登录后打开已获授权的项目。导览按当前用户可见的来源生成，展示结构、技术栈和有行号的阅读路线。申请时按项目、资料修订、授权范围、策略版本、提示词与模型配置去重。源码导览使用本地静态提取，启动声明不能证明服务已运行。
+
+问答可以浏览目录、查找定义、搜索和补读。用户选定同名函数的模块后，追问按最新快照重新定位。外发默认关闭。任一可见来源缺少路径或对应内容类别的外发授权时，问答转到站内检索，授权成员仍能回看原文。问答入口仍要求启用模型配置，独立的站内搜索不依赖模型。
+
+在项目根目录执行 `pwsh -NoProfile -File tests/acceptance.ps1 -Step sourceqa` 复核隔离样本。先按[验收指南](deploy/acceptance.md)更新运行时及测试 Web 构建。以下保留早期阶段的交接记录。
 
 ## 阶段十五 · 发布与源码检索
 

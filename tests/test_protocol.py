@@ -10,7 +10,7 @@ CASES = json.loads((ROOT / "cases.json").read_text(encoding="utf-8"))
 
 @pytest.mark.parametrize("message", CASES["valid"])
 def test_valid(message):
-    assert parse_message(json.dumps(message).encode()).model_dump() == message
+    assert parse_message(json.dumps(message).encode()).model_dump(exclude_unset=True) == message
 
 
 @pytest.mark.parametrize("message", CASES["invalid"])
@@ -31,3 +31,11 @@ def test_schema():
     assert WIRE.json_schema() == json.loads(
         (ROOT / "protocol.schema.json").read_text(encoding="utf-8")
     )
+
+
+def test_stale_source_attempt():
+    from app.jobs.bridge import callback
+    from app.jobs.failures import Failure
+
+    with pytest.raises(Failure):
+        callback(None, {"run_id": "run-01", "attempt_id": "expired"}, CASES["valid"][8])

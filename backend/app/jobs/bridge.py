@@ -71,6 +71,9 @@ class AnswerRefs:
     def expose(self, rows):
         output = []
         for row in rows:
+            if "id" not in row:
+                output.append(row)
+                continue
             label = f"E{len(self.ids) + 1}"
             self.ids[label] = row["id"]
             output.append({**row, "id": label})
@@ -99,13 +102,15 @@ def generate(job, *args, **kwargs):
         raise
 
 
-def _generate(job, mid, system, data, part="main", offer=lambda rows: rows):
+def _generate(job, mid, system, data, part="main", offer=lambda rows: rows, source=None):
     from app.jobs.worker import sessions
 
     factory = sessions()
     ctx = tools.scope(job)
     with factory.begin() as s:
         tools.guard(s, ctx)
+        if source:
+            source.authorize(s, job)
         row = s.get(ModelConfiguration, mid)
         if not row or not row.verified:
             raise Failure("configuration")
@@ -138,7 +143,11 @@ def _generate(job, mid, system, data, part="main", offer=lambda rows: rows):
             return exchange(client, ctx, dict(part=part, **payload))
 
         started = send(
-            op="start", settings=settings, system=system, input=json.dumps(data, ensure_ascii=False)
+            op="start",
+            source=bool(source),
+            settings=settings,
+            system=system,
+            input=json.dumps(data, ensure_ascii=False),
         )
         if not started.get("ok"):
             raise Failure(started.get("error", "service"))
@@ -147,7 +156,11 @@ def _generate(job, mid, system, data, part="main", offer=lambda rows: rows):
         while True:
             with factory.begin() as s:
                 tools.guard(s, ctx)
-            msg = send(op="poll", answers=answers)
+                if source:
+                    source.authorize(s, job)
+                    msg = send(op="poll", answers=answers, permit=True)
+            if not source:
+                msg = send(op="poll", answers=answers)
             answers = {}
             if msg.get("error"):
                 raise Failure(msg["error"])
@@ -164,6 +177,14 @@ def _generate(job, mid, system, data, part="main", offer=lambda rows: rows):
                     events.append(s, job.id, job.attempt_id, "delta", text[i : i + 8000])
                 for req in msg["requests"]:
                     try:
+                        if source and req["args"]["name"] not in (
+                            "search_project_documents",
+                            "read_document_sections",
+                        ):
+                            result = source.call(s, req)
+                            result["rows"] = aliases.expose(result["rows"])
+                            answers[req["request_id"]] = result
+                            continue
                         rows = offer(callback(s, ctx, req))
                         answers[req["request_id"]] = aliases.expose(rows) if aliases else rows
                     except ValueError:
@@ -171,7 +192,7 @@ def _generate(job, mid, system, data, part="main", offer=lambda rows: rows):
             if msg["done"]:
                 return aliases.restore(msg["output"]) if aliases else msg["output"]
             if not answers:
-                time.sleep(0.2)
+                time.sleep(0.05 if source else 0.2)
 
 
 def abort(ctx):

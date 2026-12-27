@@ -165,7 +165,7 @@ async def test_129_visibility(api, sessions):
         status = (await api("GET", "/api/projects", uid)).json()[0]["status"]
         assert status == ("ready" if allowed else "no_documents")
         assert (await api("GET", "guide", uid)).json()["state"] == (
-            "pending" if allowed else "empty"
+            "generating" if allowed else "empty"
         )
         if allowed:
             assert data[0]["tree"]["languages"] == {"python": 1}

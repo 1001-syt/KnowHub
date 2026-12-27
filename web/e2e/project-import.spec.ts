@@ -678,3 +678,98 @@ test("134 本人回看已更新、移动和删除的源码，另一成员无法�
   await expect(other.getByLabel("源码原文")).toContainText("新版");
   await other.close();
 });
+
+test("143 146 无文档项目经 pi 查阅两个版本并隔离私人引用", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(120000);
+  async function open(p: Page, user: string) {
+    await p.goto(process.env.KH_WEB_ORIGIN!);
+    await p.getByLabel("账号", { exact: true }).fill(user);
+    await p
+      .getByLabel("密码", { exact: true })
+      .fill(process.env.KH_DEMO_PASSWORD!);
+    await p.getByRole("button", { name: "登录", exact: true }).click();
+    await p.getByRole("button", { name: /源码问答验收/ }).click();
+  }
+  await open(page, "editor");
+  await page.getByRole("button", { name: "源码来源" }).click();
+  await page.getByLabel("来源名称").fill("纯代码143");
+  const req = page.waitForResponse(
+    (r) => r.request().method() === "POST" && r.url().endsWith("/sources"),
+  );
+  await page.getByRole("button", { name: "添加来源" }).click();
+  const sid = (await (await req).json()).id;
+  await page.getByLabel("模型外发 纯代码143").click();
+  await page.getByLabel("路径与符号", { exact: true }).check();
+  await page.getByLabel("源码片段", { exact: true }).check();
+  await page.getByRole("button", { name: "保存外发授权" }).click();
+  await expect(page.getByText("外发授权已保存。")).toBeVisible();
+  await page.getByLabel("可读成员 纯代码143").click();
+  await page.getByLabel("允许 reader 读取").click();
+  await expect(page.getByLabel("撤销 reader 的读取权限")).toBeVisible();
+  const panel = page.getByRole("region", { name: "导入项目" });
+  const member = await browser.newPage();
+  const outsider = await browser.newPage();
+  await open(member, "reader");
+  await open(outsider, "observer");
+  async function send(value: number, question: string) {
+    const dir = test.info().outputPath("v" + value);
+    await mkdir(dir, { recursive: true });
+    await writeFile(join(dir, "core.py"), "def calc(): return " + value);
+    await panel.getByLabel("选择项目目录").setInputFiles(dir);
+    await panel.getByLabel("导入来源").selectOption(String(sid));
+    await panel.getByRole("button", { name: "上传暂存" }).click();
+    await panel.getByRole("checkbox", { name: /整套替换/ }).check();
+    await panel.getByRole("button", { name: "确认替换范围" }).click();
+    const published = page.waitForResponse((r) => r.url().endsWith("/publish"));
+    await panel
+      .getByRole("button", { name: "发布快照" })
+      .click({ timeout: 30000 });
+    expect((await published).ok()).toBeTruthy();
+    await member
+      .getByLabel("向当前项目提问")
+      .fill(question, { timeout: 15000 });
+    await member.getByRole("button", { name: "继续提问" }).click();
+    await expect(member.locator(".response").last()).toContainText(
+      "return " + value,
+      { timeout: 30000 },
+    );
+  }
+  await send(171, "calc 如何实现");
+  const reading = member
+    .locator(".guideGrid section")
+    .filter({ hasText: "推荐阅读入口" });
+  await expect(reading).toContainText("core.py", { timeout: 20000 });
+  await reading.getByRole("button", { name: "查看原文 1" }).click();
+  await expect(reading.locator("mark")).toContainText("return 171");
+  await reading.getByRole("button", { name: "收起原文" }).click();
+  async function check(index: number, value: number) {
+    const opened = member.waitForResponse((r) =>
+      r.url().includes("/jobs/references/"),
+    );
+    await member
+      .locator(".response")
+      .nth(index)
+      .getByRole("button", { name: "查看原文 1" })
+      .click();
+    const url = (await opened).url();
+    await expect(member.locator("dialog mark")).toContainText(
+      "return " + value,
+    );
+    expect(
+      await outsider.evaluate(async (path) => (await fetch(path)).status, url),
+    ).toBe(404);
+    await member.getByRole("button", { name: "收起原文" }).click();
+  }
+  await check(0, 171);
+  await send(272, "现在返回什么");
+  await check(1, 272);
+  await check(0, 171);
+  await expect(
+    outsider.getByRole("region", { name: "已发布项目" }),
+  ).toHaveCount(0);
+  await member.close();
+  await outsider.close();
+});

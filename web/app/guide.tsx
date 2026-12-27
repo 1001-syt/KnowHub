@@ -7,8 +7,10 @@ const sections = ["背景", "目标", "进展", "决策", "阅读顺序", "缺�
 type GuideData = {
   revision: number;
   generated_at: string;
-  uploaded_at: string;
-  published_at: string;
+  scope?: string;
+  coverage?: { module: string; files: number }[];
+  uploaded_at?: string;
+  published_at?: string;
   content: Record<string, Result[]>;
 };
 type State = {
@@ -90,9 +92,7 @@ export default function Guide({
         </p>
       )}
       {data?.state === "pending" && (
-        <p>
-          源码已发布，导览尚未生成。可进入问答或浏览下方目录，当前问答尚未接入源码工具。
-        </p>
+        <p>源码已发布。可提问或在下方查找源码。未授权外发时仅在站内检索。</p>
       )}
       {data?.state === "generating" && (
         <p role="status">导览正在生成，可先阅读项目资料。</p>
@@ -116,23 +116,37 @@ export default function Guide({
       {g && (
         <>
           <p className="meta">
-            资料上传 {date(g.uploaded_at)} · 生效 {date(g.published_at)} ·
+            {g.uploaded_at && g.published_at && (
+              <>
+                资料上传 {date(g.uploaded_at)} · 生效 {date(g.published_at)}{" "}
+                ·{" "}
+              </>
+            )}
             导览生成 {date(g.generated_at)}
+            {g.coverage && (
+              <>
+                {" "}
+                · 本地整理 {g.coverage.length} 个目录，
+                {g.coverage.reduce((sum, item) => sum + item.files, 0)} 份文件
+              </>
+            )}
           </p>
-          <div className="guideGrid" key={g.revision}>
-            {sections.map((name, i) => (
-              <section key={name}>
-                <h3>
-                  <small>0{i + 1}</small>
-                  {name}
-                </h3>
-                {g.content[name].map((row, index) => (
-                  <div key={index}>
-                    {row.text} <Sources pid={pid} refs={row.refs} />
-                  </div>
-                ))}
-              </section>
-            ))}
+          <div className="guideGrid" key={g.revision + (g.scope ?? "")}>
+            {[...sections, "项目结构", "技术栈", "推荐阅读入口"]
+              .filter((name) => g.content[name])
+              .map((name, i) => (
+                <section className="break-all" key={name}>
+                  <h3>
+                    <small>0{i + 1}</small>
+                    {name}
+                  </h3>
+                  {g.content[name].map((row, index) => (
+                    <div key={index}>
+                      {row.text} <Sources pid={pid} refs={row.refs} />
+                    </div>
+                  ))}
+                </section>
+              ))}
           </div>
         </>
       )}

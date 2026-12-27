@@ -65,6 +65,68 @@ serve(new Budget(join(root, "budget.json")), async (_, opts) => {
       { headers },
     );
   const payload = JSON.parse(opts.body);
+  if (payload.tools?.some((t) => t.function.name === "browse_directory")) {
+    const replies = payload.messages.filter((m) => m.role === "tool");
+    const calls = payload.messages.flatMap((m) => m.tool_calls ?? []);
+    const rows = replies.length ? JSON.parse(replies.at(-1).content) : [];
+    if (replies.length)
+      appendFileSync(
+        join(root, "source-log"),
+        JSON.stringify({ name: calls.at(-1).function.name, rows }) + "\n",
+      );
+    const input = payload.messages.find((m) => m.role === "user").content;
+    const info = JSON.parse(typeof input === "string" ? input : input[0].text);
+    const steps =
+      info.question === "定位 nested"
+        ? [
+            ["browse_directory", { directory: "src" }],
+            ["find_definition", { symbol: "nested" }],
+          ]
+        : [
+            [
+              "search_source",
+              {
+                query:
+                  info.topic ??
+                  info.question.match(/[a-zA-Z_]+/)?.[0] ??
+                  info.question,
+              },
+            ],
+          ];
+    appendFileSync(join(root, "sizes"), Buffer.byteLength(opts.body) + "\n");
+    if (info.question === "补读 late" && replies.length === 1) {
+      steps.push([
+        "read_lines",
+        { locator: rows[0].locator, first: 27, last: 27 },
+      ]);
+    }
+    const next = info.question.includes("反复查询")
+      ? steps[0]
+      : steps[replies.length];
+    const match = rows.find((r) => r.id && r.text);
+    const answer = match
+      ? [{ text: match.text, refs: [match.id] }]
+      : [{ text: "现有资料未说明", refs: [] }];
+    const delta = next
+      ? {
+          role: "assistant",
+          tool_calls: [
+            {
+              index: 0,
+              id: "c" + replies.length,
+              type: "function",
+              function: { name: next[0], arguments: JSON.stringify(next[1]) },
+            },
+          ],
+        }
+      : { role: "assistant", content: JSON.stringify(answer) };
+    return new Response(
+      packet(delta) +
+        packet({}, next ? "tool_calls" : "stop") +
+        "data: [DONE]\n\n",
+      { headers },
+    );
+  }
   if (payload.messages.some((m) => JSON.stringify(m).includes("guide-v1"))) {
     const input = payload.messages.find((m) => m.role === "user").content;
     const { notes } = JSON.parse(

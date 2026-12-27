@@ -108,7 +108,7 @@ def example(engine, password, documents=False):
             if owner != "lin":
                 s.add(Membership(project_id=p.id, user_id=people["lin"], role="member"))
         if documents:
-            for account in ("editor", "reader", "manager", "guideuser"):
+            for account in ("editor", "reader", "manager", "guideuser", "observer"):
                 s.add(
                     User(
                         is_superuser=account == "manager",
@@ -124,10 +124,12 @@ def example(engine, password, documents=False):
                 s.add(p)
                 s.flush()
                 s.add(Membership(project_id=p.id, user_id=people["guideuser"], role="owner"))
-            for title in ("会话测试", "引用测试"):
+            for title in ("会话测试", "引用测试", "源码问答验收"):
                 chat = Project(name=title, description="问答", creator_id=people["editor"])
                 s.add(chat)
                 s.flush()
+                if title == "源码问答验收":
+                    s.add(Membership(project_id=chat.id, user_id=people["observer"], role="member"))
                 for name, role in (("editor", "owner"), ("reader", "member")):
                     s.add(Membership(project_id=chat.id, user_id=people[name], role=role))
             project = Project(

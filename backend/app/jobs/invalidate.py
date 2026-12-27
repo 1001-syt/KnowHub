@@ -21,7 +21,7 @@ def invalidate(s, reason, *conditions):
 
 
 def source_changed(s, pid, sid, uid=None):
-    """Only answers by current readers of this published source need a new scope."""
+    """Invalidate affected answers and scoped overviews while holding the project lock."""
     from app.db.models import Membership, Project, Revision, Source, SourceReader
 
     project = s.get(Project, pid)
@@ -38,5 +38,9 @@ def source_changed(s, pid, sid, uid=None):
     if uid is not None:
         readers = readers.where(Membership.user_id == uid)
     invalidate(
-        s, "access_changed", Job.project_id == pid, Job.kind == "answer", Job.user_id.in_(readers)
+        s,
+        "access_changed",
+        Job.project_id == pid,
+        (Job.kind == "answer") | Job.request_key.startswith("sg:"),
+        Job.user_id.in_(readers),
     )

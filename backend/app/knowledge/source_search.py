@@ -44,7 +44,7 @@ def terms(query):
     return list(dict.fromkeys(result))[:16]
 
 
-def search(s, pid, uid, q):
+def search(s, pid, uid, q, *, documents_only=False):
     sources = visible(s, pid, uid)
     tokens = terms(q)
     missing = {"hits": [], "reason": "no_match"}
@@ -79,6 +79,8 @@ def search(s, pid, uid, q):
         )
         .limit(80)
     )
+    if documents_only:
+        stmt = stmt.where(Hit.kind == "document")
     hits = {}
     for hit in s.scalars(stmt):
         hits.setdefault((hit.version_id, hit.first, hit.last), location(hit, sources))

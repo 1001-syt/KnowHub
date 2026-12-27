@@ -1,4 +1,4 @@
-export function tools(callback) {
+export function tools(callback, source = false) {
   function tool(name, description, properties) {
     return {
       name,
@@ -20,6 +20,34 @@ export function tools(callback) {
     };
   }
   return [
+    ...(source
+      ? [
+          tool(
+            "browse_directory",
+            "List children of a logical directory. Use empty string for root.",
+            { directory: { type: "string", maxLength: 1024 } },
+          ),
+          tool(
+            "find_definition",
+            "Find exact, unqualified symbol names. Locations are not citations.",
+            { symbol: { type: "string", minLength: 1, maxLength: 256 } },
+          ),
+          tool(
+            "search_source",
+            "Search published source. Cite only id. Use locator to read surrounding lines.",
+            { query: { type: "string", minLength: 1, maxLength: 256 } },
+          ),
+          tool(
+            "read_lines",
+            "Read 1 to 60 inclusive physical lines near a location returned this turn.",
+            {
+              locator: { type: "string", maxLength: 128 },
+              first: { type: "integer", minimum: 1 },
+              last: { type: "integer", minimum: 1 },
+            },
+          ),
+        ]
+      : []),
     tool(
       "search_project_documents",
       "Search the current project for evidence.",

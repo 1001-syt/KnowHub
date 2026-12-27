@@ -12,6 +12,7 @@ const active = new Map();
 const seen = new Set();
 const start = z.strictObject({
   op: z.literal("start"),
+  source: z.boolean().optional(),
   settings: z.unknown(),
   system: z.string().max(6000),
   input: z.string().max(60000),
@@ -55,11 +56,26 @@ export function command(scope, p, config, budget, send) {
     if (r.done) active.delete(id);
     return { error: r.error, done: true };
   }
+  if (p.permit && r.permit) {
+    r.permit.resolve();
+    r.permit = undefined;
+  }
   for (const [k, v] of Object.entries(p.answers ?? {})) {
     const cb = r.pending.get(k);
     if (!cb) throw Error();
     r.pending.delete(k);
-    cb.resolve({ content: v });
+    if (Array.isArray(v)) cb.resolve({ content: v });
+    else {
+      const result = parseMessage(Buffer.from(JSON.stringify(v)));
+      if (
+        result.kind !== "source_result" ||
+        result.request_id !== k ||
+        result.attempt_id !== scope.attempt_id ||
+        result.run_id !== scope.run_id
+      )
+        throw Error();
+      cb.resolve({ content: result.rows });
+    }
   }
   const delta = r.delta;
   r.delta = "";
@@ -92,6 +108,12 @@ async function execute(r, data, key, budget, send) {
       r.error
     )
       throw Error();
+    if (data.source) {
+      await new Promise((resolve, reject) => {
+        r.permit = { resolve, reject };
+      });
+      if (r.error) throw Error("stopped");
+    }
     current = randomUUID();
     try {
       const res = await budget.call(current, price(1048576, maxTokens), () =>
@@ -144,6 +166,7 @@ async function execute(r, data, key, budget, send) {
               reject,
             });
           }),
+        data.source,
       ),
     },
     onPayload: (p) => ({ ...p, thinking: { type: "disabled" } }),
@@ -163,6 +186,7 @@ async function execute(r, data, key, budget, send) {
     r.delta = "";
     for (const cb of r.pending.values()) cb.reject(Error("stopped"));
     r.pending.clear();
+    r.permit?.reject(Error("stopped"));
     agent.abort();
   };
   agent.subscribe((e) => {
@@ -184,7 +208,10 @@ async function execute(r, data, key, budget, send) {
     }
   });
   const short = process.env.KH_SHORT_TEST === "yes";
-  const timer = setTimeout(() => r.stop("timeout"), short ? 3000 : 90000);
+  const timer = setTimeout(
+    () => r.stop("timeout"),
+    short ? (data.source ? 12000 : 3000) : 90000,
+  );
   const lease = setInterval(() => {
     if (Date.now() - r.pulse > (short ? 1000 : 8000)) r.stop("lease_expired");
   }, 200);

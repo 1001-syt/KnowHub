@@ -2,10 +2,15 @@ from app.db.models import Answer, Job, Question
 from app.jobs import events, tools
 from app.jobs import lifecycle as jobs
 from app.jobs.bridge import generate
+from app.jobs.failures import Failure
+from app.jobs.source_tools import LOCAL, SourceTools, local, permissions
 from app.knowledge.citations import Registry
 from app.knowledge.prompt import RULES, prepare
+from app.knowledge.source_intent import MISSING_REASON, MISSING_STATUS, resolve, route
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
 from sqlalchemy import select
+
+INCOMPLETE = "已达本轮查阅限制，以下仅提供已取得的证据，其余部分尚未核实。"
 
 
 class Paragraph(BaseModel):
@@ -14,17 +19,19 @@ class Paragraph(BaseModel):
     refs: list[str] = Field(max_length=12)
 
 
-def publish(s, ctx, reg, raw):
+def publish(s, ctx, reg, raw, additions=()):
     job = tools.guard(s, ctx)
     if job.kind != "answer":
         raise jobs.Conflict
     rows = TypeAdapter(list[Paragraph]).validate_json(raw)
+    rows.extend(Paragraph(**item) for item in additions)
     if not 1 <= len(rows) <= 32:
         raise ValueError
     for row in rows:
         if (
             not row.refs
-            and row.text != "现有资料未说明"
+            and row.text
+            not in ("现有资料未说明", LOCAL, INCOMPLETE, MISSING_REASON, MISSING_STATUS)
             and not (len(rows) == 1 and row.text.startswith("请问") and row.text.endswith("？"))
         ):
             raise ValueError
@@ -43,6 +50,10 @@ def run(job, aid):
     with factory.begin() as s:
         tools.guard(s, ctx)
         q = s.get(Question, job.id)
+        policies = permissions(s, job)
+        if policies is None:
+            publish(s, ctx, reg, local(s, job, q.text, reg))
+            return PUBLISHED
         previous = s.execute(
             select(Job.revision, Question.text)
             .join(Question)
@@ -51,15 +62,43 @@ def run(job, aid):
             .limit(2)
         ).all()
         events.append(s, job.id, aid, "status", "正在查找资料")
-        data = prepare(s, job, q.text, list(reversed(previous)), reg.offer)
+        from app.db.models import Revision
+
+        has_snapshots = s.get(Revision, (job.project_id, job.revision)).snapshots
+        data = prepare(s, job, q.text, [] if has_snapshots else list(reversed(previous)), reg.offer)
+        additions = []
+        focus = None
+        if policies:
+            focus = resolve(s, job, data, previous)
+            if isinstance(focus, str):
+                publish(s, ctx, reg, "[]", [{"text": focus, "refs": []}])
+                return PUBLISHED
+            implementation, additions = route(s, job, data, reg)
+            if not implementation:
+                publish(s, ctx, reg, "[]", additions)
+                return PUBLISHED
     initial = reg.items.copy()
     for part in ("main", "repair"):
         reg.items = initial.copy()
-        raw = generate(job, q.model_id, RULES, data, part, reg.offer)
+        source = SourceTools(reg, policies, focus) if policies else None
+        try:
+            raw = generate(job, q.model_id, RULES, data, part, reg.offer, source=source)
+        except Failure as exc:
+            if not source or exc.code not in ("context", "timeout", "tool_limit"):
+                raise
+            with factory.begin() as s:
+                publish(
+                    s,
+                    ctx,
+                    reg,
+                    "[]",
+                    [{"text": INCOMPLETE, "refs": list(source.seen.values())[:12]}, *additions],
+                )
+            return PUBLISHED
         try:
             with factory.begin() as s:
                 events.append(s, job.id, aid, "status", "正在核对引用")
-                publish(s, ctx, reg, raw)
+                publish(s, ctx, reg, raw, additions)
             return PUBLISHED
         except ValueError:
             data["correction"] = "上次格式或引用无效，请重新回答，只用可见证据编号。"

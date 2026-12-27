@@ -79,6 +79,13 @@ async def reference(key: str, user: Ready, s: Session):
         SourceEvidence,
     )
 
+    if key.startswith("sg."):
+        from app.knowledge.guide_cache import reference
+
+        try:
+            return await s.run_sync(reference, key, user.id)
+        except (ValueError, LookupError, OSError, OverflowError):
+            raise HTTPException(404) from None
     code = await s.get(SourceEvidence, key)
     ref = code or await s.get(Evidence, key)
     if not ref:
@@ -100,6 +107,20 @@ async def reference(key: str, user: Ready, s: Session):
             return await s.run_sync(history, job, code)
         except (LookupError, ValueError, OSError):
             raise HTTPException(404) from None
+    if job.kind == "overview":
+        from app.db.models import Guide, ModelConfiguration, Project
+        from app.knowledge.guide import VERSION
+
+        saved = await s.get(Guide, job.id)
+        project = await s.get(Project, job.project_id)
+        active = await s.scalar(select(ModelConfiguration.id).filter_by(active=True, verified=True))
+        if (
+            not saved
+            or saved.prompt != VERSION
+            or saved.model_id != active
+            or saved.revision < project.last_deletion_revision
+        ):
+            raise HTTPException(404)
     version = await s.get(DocumentVersion, ref.version_id)
     doc = await s.get(Document, version.document_id)
     if doc.project_id != job.project_id:

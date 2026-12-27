@@ -24,7 +24,9 @@ def overview(s, pid, uid, revision):
     from app.db.models import Job
 
     existing = s.scalar(
-        select(Job.id).filter_by(project_id=pid, kind="overview", revision=revision)
+        select(Job.id)
+        .filter_by(project_id=pid, kind="overview", revision=revision)
+        .where(~Job.request_key.startswith("sg:"))
     )
     if existing:
         return existing
