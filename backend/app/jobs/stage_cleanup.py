@@ -58,5 +58,7 @@ def collect(s, stage_id=None):
             row.state = "cleared"
             row.items = []
             row.review = None
+            if not request or request.state not in ("published", "candidate"):
+                row.records = None
             count += 1
     return count

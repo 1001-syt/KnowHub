@@ -72,6 +72,7 @@ async def events(jid: str, user: Ready, s: Session, after: int = Query(0, ge=0, 
 async def reference(key: str, user: Ready, s: Session):
     from app.db.models import (
         Attempt,
+        DevelopmentEvidence,
         Document,
         DocumentVersion,
         Evidence,
@@ -87,7 +88,8 @@ async def reference(key: str, user: Ready, s: Session):
         except (ValueError, LookupError, OSError, OverflowError):
             raise HTTPException(404) from None
     code = await s.get(SourceEvidence, key)
-    ref = code or await s.get(Evidence, key)
+    record = await s.get(DevelopmentEvidence, key)
+    ref = code or record or await s.get(Evidence, key)
     if not ref:
         raise HTTPException(404)
     attempt = await s.get(Attempt, ref.attempt_id)
@@ -98,6 +100,13 @@ async def reference(key: str, user: Ready, s: Session):
         or job.kind not in ("answer", "overview")
     ):
         raise HTTPException(404)
+    if record:
+        from app.knowledge.record_read import history as record_history
+
+        try:
+            return await s.run_sync(record_history, job, record)
+        except (LookupError, ValueError):
+            raise HTTPException(404) from None
     if code:
         from app.knowledge.source_read import history
 

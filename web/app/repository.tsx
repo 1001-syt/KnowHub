@@ -4,6 +4,7 @@ type Preview = {
   id: string;
   token: string;
   sha: string;
+  development?: { count: number; excluded: number };
   missing: string[];
   items: { path: string; change: string; reason: string | null }[];
 };
@@ -35,6 +36,8 @@ const labels: Record<string, string> = {
 type Settings = {
   repository: string;
   scope: string;
+  since?: string;
+  until?: string;
   branch: string;
   credential: boolean;
   status: string;
@@ -81,6 +84,10 @@ export default function Repository({
     e.preventDefault();
     const form = e.currentTarget;
     const data = Object.fromEntries(new FormData(form));
+    if (!data.since && !data.until) {
+      delete data.since;
+      delete data.until;
+    }
     (form.elements.namedItem("token") as HTMLInputElement).value = "";
     void run(async () =>
       show(await api<Settings>(path, { ...data, address }, "PUT")),
@@ -185,6 +192,12 @@ export default function Repository({
                     固定提交 {preview.sha} · {preview.items.length} 项 · 移除{" "}
                     {preview.missing.length} 项
                   </p>
+                  {preview.development && (
+                    <p>
+                      研发记录 {preview.development.count} 条 · 已排除{" "}
+                      {preview.development.excluded} 条
+                    </p>
+                  )}
                   <details>
                     <summary>核对文件变化</summary>
                     {preview.items.map((i) => (
@@ -232,6 +245,28 @@ export default function Repository({
                 defaultValue={current?.scope}
               />
             </label>
+            <fieldset>
+              <legend>研发记录（UTC，起止日期均包含，留空关闭）</legend>
+              <small>
+                限定目录时只取相关提交。整仓还包括问题及合入目标分支的请求。提交和合并不代表上线。
+              </small>
+              <label>
+                开始日期
+                <input
+                  type="date"
+                  name="since"
+                  defaultValue={current?.since || ""}
+                />
+              </label>
+              <label>
+                结束日期
+                <input
+                  type="date"
+                  name="until"
+                  defaultValue={current?.until || ""}
+                />
+              </label>
+            </fieldset>
             <label>
               只读令牌
               <input

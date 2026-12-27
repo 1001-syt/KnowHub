@@ -63,3 +63,11 @@ async def read_lines(pid: int, user: Ready, s: Session, body: Lines):
         raise HTTPException(404) from None
     except ValueError:
         raise HTTPException(422) from None
+
+
+@router.get("/timeline")
+async def timeline(pid: int, user: Ready, s: Session):
+    from app.knowledge.timeline import build
+
+    await authorize(s, pid, user.id, "content")
+    return await s.run_sync(build, pid, user.id)

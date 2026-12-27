@@ -5,6 +5,7 @@ const text = z.string().min(1);
 const envelope = { version: z.literal("1"), run_id: id, attempt_id: id };
 const query = z.string().min(1).max(256);
 const line = z.int().positive().max(2147483647);
+const day = z.union([z.literal(""), z.iso.date()]);
 const args = z.discriminatedUnion("name", [
   z.strictObject({
     name: z.literal("browse_directory"),
@@ -12,6 +13,16 @@ const args = z.discriminatedUnion("name", [
   }),
   z.strictObject({ name: z.literal("find_definition"), symbol: query }),
   z.strictObject({ name: z.literal("search_source"), query }),
+  z
+    .strictObject({
+      name: z.literal("query_development"),
+      source_id: z.int().min(0).max(2147483647),
+      kind: z.enum(["commit", "issue", "request", "all"]),
+      state: z.enum(["open", "closed", "merged", "committed", "all"]),
+      since: day,
+      until: day,
+    })
+    .refine((v) => !v.until || v.since <= v.until),
   z
     .strictObject({
       name: z.literal("read_lines"),
@@ -32,6 +43,7 @@ const location = {
   symbol: z.string().nullish(),
 };
 const sourceRow = z.union([
+  z.strictObject({ id, source_id: line, text: z.string().max(4000) }),
   z.strictObject({ path: text }),
   z.strictObject(location).refine((v) => v.first <= v.last),
   z

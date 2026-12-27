@@ -1,7 +1,7 @@
 from hashlib import sha256
 from uuid import uuid4
 
-from app.db.models import Chunk, Evidence, SourceBlock, SourceEvidence
+from app.db.models import Chunk, DevelopmentEvidence, Evidence, SourceBlock, SourceEvidence
 from app.jobs.tools import guard, scope
 from app.knowledge.search import scoped
 from app.knowledge.source_read import read
@@ -37,10 +37,33 @@ class Registry:
         self.items[key] = binding(job, data)
         return dict(data, id=key)
 
+    def offer_record(self, sid, rid, position, record):
+        from app.knowledge.project_diff import fingerprint
+
+        key = uuid4().hex
+        self.items[key] = DevelopmentEvidence(
+            id=key,
+            attempt_id=self.scope["attempt_id"],
+            source_id=sid,
+            snapshot_id=rid,
+            position=position,
+            digest=fingerprint(record),
+        )
+        return key
+
     def verify(self, s, job, key):
         if scope(job) != self.scope or key not in self.items:
             raise ValueError("unknown reference")
         item = self.items[key]
+        if isinstance(item, DevelopmentEvidence):
+            from app.knowledge.record_read import evidence
+
+            guard(s, self.scope)
+            try:
+                evidence(s, job, item)
+            except LookupError:
+                raise ValueError("invalid record") from None
+            return item
         if isinstance(item, dict):
             guard(s, self.scope)
             try:

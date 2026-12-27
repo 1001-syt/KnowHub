@@ -103,6 +103,45 @@
       "title": "Definition",
       "type": "object"
     },
+    "Development": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "const": "query_development",
+          "title": "Name",
+          "type": "string"
+        },
+        "source_id": {
+          "maximum": 2147483647,
+          "minimum": 0,
+          "title": "Source Id",
+          "type": "integer"
+        },
+        "kind": {
+          "enum": ["commit", "issue", "request", "all"],
+          "title": "Kind",
+          "type": "string"
+        },
+        "state": {
+          "enum": ["open", "closed", "merged", "committed", "all"],
+          "title": "State",
+          "type": "string"
+        },
+        "since": {
+          "pattern": "^(?:\\d{4}-\\d{2}-\\d{2})?$",
+          "title": "Since",
+          "type": "string"
+        },
+        "until": {
+          "pattern": "^(?:\\d{4}-\\d{2}-\\d{2})?$",
+          "title": "Until",
+          "type": "string"
+        }
+      },
+      "required": ["name", "source_id", "kind", "state", "since", "until"],
+      "title": "Development",
+      "type": "object"
+    },
     "DirectoryRow": {
       "additionalProperties": false,
       "properties": {
@@ -417,6 +456,30 @@
       "title": "Read",
       "type": "object"
     },
+    "RecordRow": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z0-9._:-]{1,128}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "source_id": {
+          "maximum": 2147483647,
+          "minimum": 1,
+          "title": "Source Id",
+          "type": "integer"
+        },
+        "text": {
+          "maxLength": 4000,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": ["id", "source_id", "text"],
+      "title": "RecordRow",
+      "type": "object"
+    },
     "Run": {
       "additionalProperties": false,
       "properties": {
@@ -537,6 +600,9 @@
               },
               {
                 "$ref": "#/$defs/ExcerptRow"
+              },
+              {
+                "$ref": "#/$defs/RecordRow"
               }
             ]
           },
@@ -608,6 +674,7 @@
             "mapping": {
               "browse_directory": "#/$defs/Browse",
               "find_definition": "#/$defs/Definition",
+              "query_development": "#/$defs/Development",
               "read_document_sections": "#/$defs/Read",
               "read_lines": "#/$defs/Lines",
               "search_project_documents": "#/$defs/Search",
@@ -633,6 +700,9 @@
             },
             {
               "$ref": "#/$defs/Lines"
+            },
+            {
+              "$ref": "#/$defs/Development"
             }
           ],
           "title": "Args"

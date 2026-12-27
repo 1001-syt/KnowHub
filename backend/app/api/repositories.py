@@ -3,7 +3,7 @@ from app.api.sources import managed_source
 from app.db.models import Audit, Repository
 from app.repositories import Provider, RemoteError, encrypt
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, ConfigDict, Field, SecretStr
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, model_validator
 from starlette.concurrency import run_in_threadpool
 
 router = APIRouter(prefix="/api/projects/{pid}/sources/{sid}/repository")
@@ -16,6 +16,20 @@ class Connection(BaseModel):
     branch: str = Field(default="", max_length=255)
     scope: str = Field(default="", max_length=640)
     token: SecretStr = Field(default=SecretStr(""), max_length=512)
+    since: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    until: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+
+    @model_validator(mode="after")
+    def window(self):
+        from datetime import date
+
+        if (self.since or self.until) and (
+            not self.since
+            or not self.until
+            or date.fromisoformat(self.since) > date.fromisoformat(self.until)
+        ):
+            raise ValueError("window")
+        return self
 
 
 def describe(row):
@@ -26,6 +40,8 @@ def describe(row):
         "repository": row.repository,
         "branch": row.branch,
         "scope": row.scope,
+        "since": row.since,
+        "until": row.until,
         "credential": bool(row.encrypted),
         "status": row.status,
         "minutes": row.minutes,
@@ -55,7 +71,9 @@ async def read(pid: int, sid: int, user: Ready, s: Session):
             and stage.review
             and await s.run_sync(access, source, user.id) == "verified"
         ):
-            result["preview"] = dict(**view(stage), sha=stage.remote["sha"])
+            result["preview"] = dict(
+                **view(stage), sha=stage.remote["sha"], development=stage.remote.get("development")
+            )
     return result
 
 

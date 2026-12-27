@@ -17,6 +17,21 @@ type SourceReference = {
 type Reference =
   | SourceReference
   | {
+      kind: "development";
+      snapshot_id: string;
+      record: {
+        url: string;
+        title: string;
+        repository: string;
+        state: string;
+        body?: string;
+        at: string;
+        target?: string;
+        merged_at?: string;
+        files?: string[];
+      };
+    }
+  | {
       kind?: "document";
       path: string;
       version: number;
@@ -95,7 +110,23 @@ export function Sources({
           }}
           className="citation"
         >
-          {source.kind === "source" ? (
+          {source.kind === "development" ? (
+            <>
+              <strong>
+                {source.record.repository} · {source.record.title}
+              </strong>
+              <p>
+                引用时状态 {source.record.state} · {source.record.at}
+              </p>
+              <small>快照 {source.snapshot_id}</small>
+              <pre className="sourceExcerpt">
+                {JSON.stringify(source.record, null, 2)}
+              </pre>
+              <a href={source.record.url} target="_blank" rel="noreferrer">
+                平台原始链接
+              </a>
+            </>
+          ) : source.kind === "source" ? (
             <>
               <strong className="break-all">
                 {source.path} · 版本 #{source.version}

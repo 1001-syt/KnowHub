@@ -50,6 +50,12 @@ def run(job, aid):
     with factory.begin() as s:
         tools.guard(s, ctx)
         q = s.get(Question, job.id)
+        from app.knowledge.timeline import answer
+
+        progress = answer(s, job, q.text, reg)
+        if progress is not None:
+            publish(s, ctx, reg, "[]", progress)
+            return PUBLISHED
         policies = permissions(s, job)
         if policies is None:
             publish(s, ctx, reg, local(s, job, q.text, reg))

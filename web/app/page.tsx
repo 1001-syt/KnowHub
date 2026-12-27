@@ -4,6 +4,7 @@ import { api } from "./client";
 import Published from "./published";
 import Guide from "./guide";
 import Members from "./members";
+import Timeline from "./timeline";
 import { RepositoryAccess } from "./repository";
 import SourceManagement from "./source-management";
 import Documents from "./documents";
@@ -349,6 +350,10 @@ export default function Page() {
               />
             )}
             <RepositoryAccess key={"access" + selected.id} pid={selected.id} />
+            <Timeline
+              key={"timeline" + selected.id + "-" + revision}
+              pid={selected.id}
+            />
             <Published key={"published" + selected.id} pid={selected.id} />
             <Documents
               revision={revision}

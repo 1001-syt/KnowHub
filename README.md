@@ -1,6 +1,14 @@
 # KnowHub
 
-当前迁移为 p155。见[阶段十八实测](tests/reports/phase-18.md)、[阶段十六与十七实测](tests/reports/phase-16-17.md)、[阶段十五实测](tests/reports/phase-15.md)、[阶段十四实测](tests/reports/phase-14.md)、[阶段十三实测](tests/reports/phase-13.md)、[阶段十二实测](tests/reports/phase-12.md)、[阶段十一实测](tests/reports/phase-11.md)、[部署与回退](deploy/release.md)和[备份与恢复](deploy/recovery.md)。首版 p67 的[交付记录](tests/reports/phase-9.md)及下文各阶段笔记保留当时的环境信息。
+当前迁移为 p160。见[阶段十九实测](tests/reports/phase-19.md)、[阶段十八实测](tests/reports/phase-18.md)、[阶段十六与十七实测](tests/reports/phase-16-17.md)、[阶段十五实测](tests/reports/phase-15.md)、[阶段十四实测](tests/reports/phase-14.md)、[阶段十三实测](tests/reports/phase-13.md)、[阶段十二实测](tests/reports/phase-12.md)、[阶段十一实测](tests/reports/phase-11.md)、[部署与回退](deploy/release.md)和[备份与恢复](deploy/recovery.md)。首版 p67 的[交付记录](tests/reports/phase-9.md)及下文各阶段笔记保留当时的环境信息。
+
+## 阶段十九 · 研发记录与项目时间线
+
+在“连接仓库”填写 UTC 起止日期，两端均包含。留空时只同步文件。保存后立即同步并检查预览中的记录总数、排除数和文件变化。修改日期、分支或目录后需再次确认。限定目录时只纳入该目录的提交。整仓模式还同步按更新时间筛选的问题，以及目标为指定分支的请求。已合并请求按合并时间筛选，其余按更新时间筛选。
+
+在项目中打开“项目时间线”，可核对提交、问题创建和状态变化、已合并请求及有明确日期的文档记录。未给出日期的变更单列。问“项目进展和时间线”可获得站内整理的段落及原文引用。每条研发引用保留回答当时的快照，平台链接可能显示后来的内容。提交、关闭或合并均不足以证明已上线。
+
+研发记录默认禁止外发。只有当前可见来源需要的类别都已获准时，pi 才能调用只读研发查询。导入前确认负责人和成员对仓库级问题与请求的可见范围，GitLab 保密问题不纳入。
 
 ## 阶段十八 · GitHub 与 GitLab 只读同步
 

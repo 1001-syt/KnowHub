@@ -1,4 +1,4 @@
-param([ValidateSet('92','93','sources','imports','stages','snapshots','parsing','release','sourceqa','remote','live_repositories','full','demo')][string]$Step = '92')
+param([ValidateSet('92','93','sources','imports','stages','snapshots','parsing','release','sourceqa','remote','development','live_repositories','full','demo')][string]$Step = '92')
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path -Parent $PSScriptRoot)
 . .\.local\activate.ps1

@@ -217,6 +217,17 @@ def test_sourceqa(isolated_stack, monkeypatch):
         subprocess.run([sys.executable, "tests/phase2_web.py", "--documents"], check=True)
 
 
+def test_development(isolated_stack, monkeypatch):
+    subprocess.run(
+        [sys.executable, "-m", "pytest", "tests/test_development.py", "-q", "--tb=short"],
+        check=True,
+    )
+
+    if os.getenv("KH_DEVELOPMENT_WEB"):
+        monkeypatch.setenv("KH_WEB_TEST", r"(149|161) ")
+        subprocess.run([sys.executable, "tests/phase2_web.py", "--documents"], check=True)
+
+
 def test_remote(isolated_stack, monkeypatch):
     subprocess.run(
         [

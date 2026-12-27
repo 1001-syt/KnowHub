@@ -98,6 +98,8 @@ def sync(factory, sid, generation=None):
     provider.before_request = still_current
     pin = provider.pin()
     scope = [row.remote_id, row.branch, pin.branch, row.scope]
+    if row.since:
+        scope.extend([row.since, row.until])
     previous = (base or {}).get("remote", {})
     same = scope == previous.get("scope")
     cache = {}
@@ -113,6 +115,11 @@ def sync(factory, sid, generation=None):
             "sha": pin.sha,
             "blobs": {i["path"]: i["blob"] for i in items if i["digest"]},
         }
+        records = None
+        if row.since:
+            from app.knowledge.development import fetch
+
+            records, meta["development"] = fetch(provider, pin)
         with factory.begin() as s:
             current, live = owned(s, sid)
             if (
@@ -129,6 +136,7 @@ def sync(factory, sid, generation=None):
                 user_id=live.owner_id,
                 items=items,
                 remote=meta,
+                records=records,
                 state="preview",
                 created_at=now,
                 expires_at=now + timedelta(hours=24),

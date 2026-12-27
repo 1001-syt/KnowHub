@@ -55,7 +55,11 @@ def seal(s, request):
         base
     ):
         raise ValueError("incomplete manifest")
-    return {"base": stage.review["base"], "versions": {p: v.id for p, v in files.items()}}
+    return {
+        "base": stage.review["base"],
+        "remote": fingerprint(stage.remote),
+        "versions": {p: v.id for p, v in files.items()},
+    }
 
 
 def register(s, pid, sid, uid, number):
@@ -73,8 +77,14 @@ def release(s, source, stage):
         or s.get(Job, request.id).state != "succeeded"
     ):
         raise ValueError("inactive")
+    if request.seal.get("remote", fingerprint(None)) != fingerprint(stage.remote):
+        raise ValueError("changed")
     if request.seal["base"] != fingerprint(source.comparison):
         raise ValueError("stale")
+    if (stage.remote or {}).get("development"):
+        from app.knowledge.development import checked_records
+
+        checked_records(stage)
     files = checked(s, request.id)
     if request.seal["versions"] != {p: v.id for p, v in files.items()}:
         raise ValueError("changed")

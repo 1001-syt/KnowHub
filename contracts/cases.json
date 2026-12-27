@@ -165,9 +165,40 @@
           "locator": "L4"
         }
       ]
+    },
+    {
+      "version": "1",
+      "run_id": "run-01",
+      "attempt_id": "try-01",
+      "kind": "tool",
+      "request_id": "req",
+      "args": {
+        "name": "query_development",
+        "kind": "all",
+        "source_id": 0,
+        "state": "all",
+        "since": "",
+        "until": ""
+      }
     }
   ],
   "invalid": [
+    {
+      "version": "1",
+      "run_id": "run-01",
+      "attempt_id": "try-01",
+      "kind": "tool",
+      "request_id": "req",
+      "args": {
+        "name": "query_development",
+        "kind": "all",
+        "source_id": 0,
+        "state": "all",
+        "since": "",
+        "until": "",
+        "project_id": 1
+      }
+    },
     {
       "version": "1",
       "attempt_id": "try-01",

@@ -70,6 +70,32 @@ class SourceSearch(Strict):
     query: Query
 
 
+class Development(Strict):
+    name: Literal["query_development"]
+    source_id: int = Field(ge=0, le=2147483647)
+    kind: Literal["commit", "issue", "request", "all"]
+    state: Literal["open", "closed", "merged", "committed", "all"]
+    since: str = Field(pattern=r"^(?:\d{4}-\d{2}-\d{2})?$")
+    until: str = Field(pattern=r"^(?:\d{4}-\d{2}-\d{2})?$")
+
+    @model_validator(mode="after")
+    def check_dates(self):
+        from datetime import date
+
+        for value in (self.since, self.until):
+            if value:
+                date.fromisoformat(value)
+        if self.until and self.since > self.until:
+            raise ValueError("range")
+        return self
+
+
+class RecordRow(Strict):
+    id: Id
+    source_id: Line
+    text: str = Field(max_length=4000)
+
+
 class Lines(Strict):
     name: Literal["read_lines"]
     locator: Id
@@ -114,14 +140,15 @@ class ExcerptRow(LocationRow):
 class SourceResult(Envelope):
     kind: Literal["source_result"]
     request_id: Id
-    rows: list[DirectoryRow | LocationRow | ExcerptRow] = Field(max_length=50)
+    rows: list[DirectoryRow | LocationRow | ExcerptRow | RecordRow] = Field(max_length=50)
 
 
 class Tool(Envelope):
     kind: Literal["tool"]
     request_id: Id
     args: Annotated[
-        Search | Read | Browse | Definition | SourceSearch | Lines, Field(discriminator="name")
+        Search | Read | Browse | Definition | SourceSearch | Lines | Development,
+        Field(discriminator="name"),
     ]
 
 

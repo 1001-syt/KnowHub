@@ -1,5 +1,13 @@
 # KnowHub 本机验收指南
 
+## 阶段十九 · 2026-12-28
+
+在仓库根载入 `. .\.local\activate.ps1`，运行 `pnpm --filter @knowhub/agent-runtime build`。设置 `$env:KH_DOCUMENT_TEST="1"` 后运行 `pnpm --filter @knowhub/web run build`。
+
+- 运行 `pwsh -NoProfile -File tests/acceptance.ps1 -Step development` 启动隔离 MySQL、Redis 和受控模型测试。设置 `$env:KH_DEVELOPMENT_WEB="1"` 后同一命令也运行 Playwright 149 和 161。
+- 完整回归使用 `-Step full`，请不要同时运行其他占用测试端口的验收。冻结题第 12 题使用完整 release-notes.md 和独立 Worker。测试无需私有仓库令牌或外部模型密钥。
+- 验证范围、已知限制及平台接口见[阶段十九报告](../tests/reports/phase-19.md)。
+
 ## 阶段十八 · 2026-12-27
 
 p155 共 40 张业务表。按下文阶段十三方式准备 runtime 和测试 Web。设置 `$env:KH_REMOTE_WEB="1"` 后运行 `pwsh -NoProfile -File tests/acceptance.ps1 -Step remote` 验证平台模拟、同步、权限和浏览器存储。KH_REMOTE_WEB 设为 all 时复跑专项及所有浏览器用例。完整离线回归使用 full。所有数据库测试均独占临时实例端口，依次运行。

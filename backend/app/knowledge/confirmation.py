@@ -20,11 +20,18 @@ def verify(stage, comparison, token, decisions):
         or set(decisions) != set(details["missing"])
         or (
             not any(row["digest"] for row in stage.items)
-            and not (details.get("remote") and comparison)
+            and not (
+                details.get("remote")
+                and (comparison or stage.remote.get("development", {}).get("count"))
+            )
         )
         or details.get("remote") != getattr(stage, "remote", None)
     ):
         raise ValueError("review")
+    if details.get("remote", {}).get("development"):
+        from app.knowledge.development import checked_records
+
+        checked_records(stage)
     store = Staging()
     budget = Budget()
     for item in stage.items:

@@ -161,13 +161,22 @@ test("149 只读凭据不写入浏览器存储", async ({ page }) => {
   await page.getByRole("button", { name: "添加来源" }).click();
   await page.getByText("连接仓库", { exact: true }).click();
   await page.getByLabel("仓库路径").fill("org/demo");
+  await page.getByLabel("开始日期").fill("2026-01-01");
+  await page.getByLabel("结束日期").fill("2026-01-31");
   await page.getByLabel("只读令牌").fill("local-canary-149");
   await page.route("**/repository", (route) =>
     route.fulfill({
       json: { repository: "org/demo", credential: true, scope: "", branch: "" },
     }),
   );
+  const saved = page.waitForRequest(
+    (r) => r.url().endsWith("/repository") && r.method() === "PUT",
+  );
   await page.getByRole("button", { name: "验证并保存" }).click();
+  expect((await saved).postDataJSON()).toMatchObject({
+    since: "2026-01-01",
+    until: "2026-01-31",
+  });
   await expect(page.getByText(/已配置凭据/)).toBeVisible();
   await expect(page.getByLabel("只读令牌")).toHaveValue("");
   expect(
@@ -175,4 +184,38 @@ test("149 只读凭据不写入浏览器存储", async ({ page }) => {
       JSON.stringify([localStorage, sessionStorage, document.cookie]),
     ),
   ).not.toContain("local-canary-149");
+});
+
+test("161 时间线展示事件、缺失日期和冲突提示", async ({ page }) => {
+  await enter(page, "reader");
+  await page.route("**/code/timeline", (route) =>
+    route.fulfill({
+      json: {
+        cutoff: "2026-01-31T23:59:59Z",
+        conflicts: [["2026-01-01", "2026-01-04"]],
+        events: [
+          {
+            kind: "merged",
+            at: "2026-01-04T14:00:00Z",
+            text: "示例请求",
+            path: "org/demo",
+            url: "https://github.com/org/demo/pull/3",
+            snapshot_id: "snapshot-3",
+          },
+        ],
+        undated: [
+          { kind: "change", text: "更新说明", path: "notes.md", version_id: 2 },
+        ],
+      },
+    }),
+  );
+  await page.getByRole("button", { name: "项目时间线", exact: true }).click();
+  const panel = page.getByRole("region", { name: "项目时间线" });
+  await expect(panel).toContainText("合并");
+  await expect(panel).toContainText("冲突");
+  await expect(panel).toContainText("业务日期未说明");
+  await expect(panel.getByRole("link")).toHaveAttribute(
+    "href",
+    "https://github.com/org/demo/pull/3",
+  );
 });

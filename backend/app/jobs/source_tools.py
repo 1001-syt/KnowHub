@@ -35,6 +35,10 @@ def permissions(s, job):
             "paths_symbols",
             *("documents" if c == "document" else "code" for c in categories),
         }
+        from app.knowledge.record_read import stage_for
+
+        if (stage_for(s, rid).remote or {}).get("development", {}).get("count"):
+            required.add("development")
         if not policy or not all(getattr(policy, c) for c in required):
             return None
         result[rid] = policy.version
@@ -149,6 +153,17 @@ class SourceTools:
                     )
                 except ValueError:
                     rows.append(loc)
+        elif args.name == "query_development":
+            from app.knowledge.record_read import query
+
+            rows = []
+            for row in query(s, job, args, self.registry):
+                if len(json.dumps([*rows, row], ensure_ascii=False).encode()) > min(
+                    16000, self.remaining
+                ):
+                    break
+                rows.append(row)
+                self.seen[row["id"]] = row["id"]
         elif args.name == "read_lines":
             rows = [self.excerpt(s, args.locator, args.first, args.last)]
         else:

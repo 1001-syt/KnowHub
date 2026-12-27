@@ -242,6 +242,7 @@ def protect_versions(session, context, instances):
                 FileVersion,
                 SourceAnalysis,
                 SourceEvidence,
+                DevelopmentEvidence,
             ),
         ):
             raise TypeError("immutable version")
@@ -409,6 +410,7 @@ class SourcePolicy(Base):
 
 
 class SourceStage(Base):
+    records: Mapped[list | None] = mapped_column(JSON(none_as_null=True), deferred=True)
     remote: Mapped[dict | None] = mapped_column(JSON)
     __tablename__ = "source_stages"
     review: Mapped[dict | None] = mapped_column(JSON)
@@ -525,6 +527,16 @@ class SourceHit(Base):
     last: Mapped[int]
 
 
+class DevelopmentEvidence(Base):
+    __tablename__ = "development_evidence"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    attempt_id: Mapped[str] = mapped_column(ForeignKey("job_attempts.id"))
+    source_id: Mapped[int] = mapped_column(ForeignKey("sources.id"))
+    snapshot_id: Mapped[str] = mapped_column(ForeignKey("source_requests.id"))
+    position: Mapped[int]
+    digest: Mapped[str] = mapped_column(String(64))
+
+
 class SourceEvidence(Base):
     __tablename__ = "source_evidence"
     id: Mapped[str] = mapped_column(String(32), primary_key=True)
@@ -562,6 +574,8 @@ class SourceGuide(Base):
 
 
 class Repository(Base):
+    since: Mapped[str | None] = mapped_column(String(10))
+    until: Mapped[str | None] = mapped_column(String(10))
     __tablename__ = "repositories"
     status: Mapped[str] = mapped_column(String(24), default="ready")
     attempts: Mapped[int] = mapped_column(default=0)

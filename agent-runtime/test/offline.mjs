@@ -79,22 +79,35 @@ serve(new Budget(join(root, "budget.json")), async (_, opts) => {
     const input = payload.messages.find((m) => m.role === "user").content;
     const info = JSON.parse(typeof input === "string" ? input : input[0].text);
     const steps =
-      info.question === "定位 nested"
+      info.question === "查询问题记录"
         ? [
-            ["browse_directory", { directory: "src" }],
-            ["find_definition", { symbol: "nested" }],
-          ]
-        : [
             [
-              "search_source",
+              "query_development",
               {
-                query:
-                  info.topic ??
-                  info.question.match(/[a-zA-Z_]+/)?.[0] ??
-                  info.question,
+                source_id: 0,
+                kind: "issue",
+                state: "closed",
+                since: "2026-01-04",
+                until: "2026-01-04",
               },
             ],
-          ];
+          ]
+        : info.question === "定位 nested"
+          ? [
+              ["browse_directory", { directory: "src" }],
+              ["find_definition", { symbol: "nested" }],
+            ]
+          : [
+              [
+                "search_source",
+                {
+                  query:
+                    info.topic ??
+                    info.question.match(/[a-zA-Z_]+/)?.[0] ??
+                    info.question,
+                },
+              ],
+            ];
     appendFileSync(join(root, "sizes"), Buffer.byteLength(opts.body) + "\n");
     if (info.question === "补读 late" && replies.length === 1) {
       steps.push([

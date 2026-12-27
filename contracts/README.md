@@ -10,3 +10,5 @@ protocol.schema.json 由 backend/app/protocol.py 的 WIRE.json_schema() 导出�
 - find_definition 查找精确符号。位置带本轮随机 locator 和闭区间行号，允许定位长函数。没有正文的位置不提供引用编号。
 - search_source 检索当前可见发布集，read_lines 仅按已发放的 locator 和起止行补读。片段行必须同时带 text 和 id，最多 60 行及 16 KiB。
 - source_result 按 run_id、attempt_id 和 request_id 关联。模型只接收本轮证据短编号，真实绑定留在 Python。每次源码模型请求等待 Worker 复核授权。旧文档工具沿用原响应格式。
+
+- query_development 在本轮可见的已发布快照中过滤 kind、state、source_id 与 UTC 日界。0 表示所有可见来源，空日期表示不限制。返回的正文仅作证据，id 只对本轮有效。记录最多 8 条，单条展示最多 3500 字符，单次结果 16000 字节，沿用本轮总预算。
