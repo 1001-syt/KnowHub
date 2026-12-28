@@ -65,3 +65,34 @@ def index_file(s, row, version):
             )
     row.indexed_rows = count
     s.flush()
+
+
+def reuse(s, row, base):
+    """Copy immutable hits only for the same path, version and parse result."""
+    from app.db.models import SnapshotFile
+    from sqlalchemy import insert, literal, select
+
+    if not base or not row.analysis_id:
+        return False
+    older = s.get(SnapshotFile, (base["ref"], row.path))
+    if not older or (older.version_id, older.analysis_id) != (row.version_id, row.analysis_id):
+        return False
+    fields = [col for col in SourceHit.__table__.columns if col.name not in ("snapshot_id", "id")]
+    prior = (
+        select(literal(row.request_id), *fields)
+        .where(
+            SourceHit.snapshot_id == older.request_id,
+            SourceHit.version_id == row.version_id,
+            SourceHit.path == row.path,
+        )
+        .order_by(SourceHit.id)
+    )
+    count = s.execute(
+        insert(SourceHit.__table__).from_select(
+            ["snapshot_id", *[col.name for col in fields]], prior
+        )
+    ).rowcount
+    if count != older.indexed_rows or not count:
+        raise ValueError("incomplete previous index")
+    row.indexed_rows = count
+    return True

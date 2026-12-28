@@ -124,7 +124,7 @@ def store_next(s, rid):
         request.state = "candidate"
         return False
     stage = s.get(SourceStage, request.stage_id)
-    s.get(Source, stage.source_id, with_for_update=True)
+    source = s.get(Source, stage.source_id, with_for_update=True)
     if row.version_id:
         version = s.get(FileVersion, row.version_id)
         if version.source_id != stage.source_id:
@@ -134,7 +134,7 @@ def store_next(s, rid):
         version = archive(s, stage, item, (stage.remote or {}).get("sha"))
         row.version_id = version.id
     attach(s, row, version)
-    if not row.parser_error:
+    if not row.parser_error and not source_index.reuse(s, row, source.comparison):
         source_index.index_file(s, row, version)
     s.flush()
     return True

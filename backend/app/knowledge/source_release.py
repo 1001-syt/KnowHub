@@ -55,7 +55,11 @@ def seal(s, request):
         base
     ):
         raise ValueError("incomplete manifest")
+    from app.knowledge.relations import VERSION, build
+
     return {
+        "relation_version": VERSION,
+        "relations": build(s, request.id, base),
         "base": stage.review["base"],
         "remote": fingerprint(stage.remote),
         "versions": {p: v.id for p, v in files.items()},
@@ -94,6 +98,8 @@ def release(s, source, stage):
     pid = source.project_id
     if (
         source.comparison
+        and (s.get(SourceRequest, source.comparison["ref"]).seal or {}).get("relation_version")
+        == request.seal.get("relation_version")
         and digests == source.comparison["files"]
         and source.comparison.get("remote") == stage.remote
     ):

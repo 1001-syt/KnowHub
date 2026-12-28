@@ -56,6 +56,12 @@ def run(job, aid):
         if progress is not None:
             publish(s, ctx, reg, "[]", progress)
             return PUBLISHED
+        from app.knowledge.impact import answer as impact_answer
+
+        impact = impact_answer(s, job, q.text, reg)
+        if impact is not None:
+            publish(s, ctx, reg, "[]", impact)
+            return PUBLISHED
         policies = permissions(s, job)
         if policies is None:
             publish(s, ctx, reg, local(s, job, q.text, reg))

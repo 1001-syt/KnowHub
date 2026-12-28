@@ -1,5 +1,7 @@
 """Member access to published originals only."""
 
+from typing import Literal
+
 from app.api.auth import Ready, Session
 from app.domain.access import authorize
 from app.knowledge.candidate_tree import describe
@@ -71,3 +73,17 @@ async def timeline(pid: int, user: Ready, s: Session):
 
     await authorize(s, pid, user.id, "content")
     return await s.run_sync(build, pid, user.id)
+
+
+@router.get("/relations")
+async def relations(
+    pid: int,
+    user: Ready,
+    s: Session,
+    kind: Literal["import", "reference", "call", "route", "model", "uncertain"],
+    q: str = Query("", max_length=256),
+):
+    from app.knowledge.relation_query import query
+
+    await authorize(s, pid, user.id, "content")
+    return await s.run_sync(query, pid, user.id, kind, q)

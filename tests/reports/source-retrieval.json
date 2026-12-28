@@ -1,0 +1,515 @@
+{
+  "prompt": "87b28b64f36023905cfea02b0ffb28d90f6a1c84b79c1e541add4ee8c879396e",
+  "rows": [
+    {
+      "id": 1,
+      "search_ms": 45,
+      "total_ms": 3864,
+      "top5": [
+        [
+          "web/app/page.tsx",
+          146,
+          148
+        ],
+        [
+          "web/app/page.tsx",
+          20,
+          25
+        ],
+        [
+          "web/app/page.tsx",
+          162,
+          194
+        ],
+        [
+          "web/app/client.ts",
+          1,
+          26
+        ],
+        [
+          "web/app/client.ts",
+          28,
+          32
+        ]
+      ],
+      "sent": [
+        [
+          "backend/app/api/auth.py",
+          47,
+          58
+        ]
+      ],
+      "coverage": [
+        {
+          "path5": false,
+          "span5": false,
+          "sent": false
+        },
+        {
+          "path5": false,
+          "span5": false,
+          "sent": false
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "search_ms": 60,
+      "total_ms": 598,
+      "top5": [
+        [
+          "backend/app/main.py",
+          33,
+          79
+        ],
+        [
+          "backend/app/jobs/worker.py",
+          82,
+          131
+        ],
+        [
+          "backend/app/jobs/worker.py",
+          131,
+          142
+        ],
+        [
+          "backend/app/jobs/worker.py",
+          1,
+          29
+        ],
+        [
+          "backend/app/jobs/worker.py",
+          82,
+          99
+        ]
+      ],
+      "sent": [
+        [
+          "backend/app/main.py",
+          33,
+          44
+        ]
+      ],
+      "coverage": [
+        {
+          "path5": true,
+          "span5": true,
+          "sent": false
+        },
+        {
+          "path5": true,
+          "span5": true,
+          "sent": false
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "search_ms": 43,
+      "total_ms": 584,
+      "top5": [
+        [
+          "web/app/page.tsx",
+          91,
+          410
+        ],
+        [
+          "backend/app/api/auth.py",
+          47,
+          67
+        ],
+        [
+          "backend/app/api/auth.py",
+          27,
+          29
+        ],
+        [
+          "web/app/page.tsx",
+          162,
+          194
+        ],
+        [
+          "backend/app/knowledge/source_search.py",
+          1,
+          32
+        ]
+      ],
+      "sent": [
+        [
+          "web/app/page.tsx",
+          91,
+          102
+        ]
+      ],
+      "coverage": [
+        {
+          "path5": true,
+          "span5": true,
+          "sent": true
+        },
+        {
+          "path5": true,
+          "span5": true,
+          "sent": false
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "search_ms": 48,
+      "total_ms": 588,
+      "top5": [
+        [
+          "backend/app/api/auth.py",
+          47,
+          67
+        ],
+        [
+          "backend/app/api/auth.py",
+          27,
+          29
+        ],
+        [
+          "backend/app/knowledge/source_search.py",
+          1,
+          32
+        ],
+        [
+          "web/app/page.tsx",
+          223,
+          282
+        ],
+        [
+          "web/app/page.tsx",
+          162,
+          194
+        ]
+      ],
+      "sent": [
+        [
+          "backend/app/api/auth.py",
+          47,
+          58
+        ]
+      ],
+      "coverage": [
+        {
+          "path5": true,
+          "span5": true,
+          "sent": true
+        },
+        {
+          "path5": true,
+          "span5": true,
+          "sent": false
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "search_ms": 49,
+      "total_ms": 586,
+      "top5": [
+        [
+          "backend/app/api/documents.py",
+          30,
+          62
+        ],
+        [
+          "backend/app/api/documents.py",
+          132,
+          141
+        ],
+        [
+          "backend/app/api/documents.py",
+          76,
+          119
+        ],
+        [
+          "backend/app/knowledge/source_search.py",
+          1,
+          32
+        ],
+        [
+          "backend/app/api/documents.py",
+          1,
+          29
+        ]
+      ],
+      "sent": [
+        [
+          "backend/app/api/documents.py",
+          30,
+          41
+        ]
+      ],
+      "coverage": [
+        {
+          "path5": true,
+          "span5": true,
+          "sent": false
+        },
+        {
+          "path5": true,
+          "span5": true,
+          "sent": false
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "search_ms": 46,
+      "total_ms": 584,
+      "top5": [
+        [
+          "backend/app/jobs/bridge.py",
+          105,
+          195
+        ],
+        [
+          "backend/app/jobs/bridge.py",
+          94,
+          102
+        ],
+        [
+          "web/app/client.ts",
+          1,
+          26
+        ],
+        [
+          "web/app/page.tsx",
+          99,
+          103
+        ],
+        [
+          "backend/app/knowledge/source_search.py",
+          34,
+          34
+        ]
+      ],
+      "sent": [
+        [
+          "backend/app/jobs/bridge.py",
+          105,
+          116
+        ]
+      ],
+      "coverage": [
+        {
+          "path5": true,
+          "span5": true,
+          "sent": false
+        },
+        {
+          "path5": true,
+          "span5": true,
+          "sent": false
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "search_ms": 43,
+      "total_ms": 584,
+      "top5": [
+        [
+          "backend/app/domain/access.py",
+          19,
+          29
+        ],
+        [
+          "backend/app/knowledge/source_query.py",
+          8,
+          27
+        ],
+        [
+          "backend/app/knowledge/source_query.py",
+          30,
+          31
+        ],
+        [
+          "backend/app/api/documents.py",
+          298,
+          300
+        ],
+        [
+          "web/app/page.tsx",
+          26,
+          32
+        ]
+      ],
+      "sent": [
+        [
+          "backend/app/domain/access.py",
+          19,
+          29
+        ]
+      ],
+      "coverage": [
+        {
+          "path5": true,
+          "span5": true,
+          "sent": true
+        },
+        {
+          "path5": true,
+          "span5": true,
+          "sent": false
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "search_ms": 66,
+      "total_ms": 714,
+      "top5": [
+        [
+          "backend/app/knowledge/source_read.py",
+          77,
+          145
+        ],
+        [
+          "backend/app/knowledge/source_search.py",
+          1,
+          32
+        ],
+        [
+          "web/app/page.tsx",
+          104,
+          138
+        ],
+        [
+          "web/app/page.tsx",
+          162,
+          194
+        ],
+        [
+          "web/app/page.tsx",
+          99,
+          103
+        ]
+      ],
+      "sent": [
+        [
+          "backend/app/knowledge/source_read.py",
+          77,
+          88
+        ]
+      ],
+      "coverage": [
+        {
+          "path5": true,
+          "span5": true,
+          "sent": false
+        },
+        {
+          "path5": true,
+          "span5": true,
+          "sent": false
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "search_ms": 68,
+      "total_ms": 825,
+      "top5": [
+        [
+          "backend/app/api/documents.py",
+          132,
+          141
+        ],
+        [
+          "backend/app/knowledge/source_search.py",
+          1,
+          32
+        ],
+        [
+          "backend/app/api/documents.py",
+          76,
+          119
+        ],
+        [
+          "backend/app/api/documents.py",
+          190,
+          214
+        ],
+        [
+          "backend/app/api/documents.py",
+          165,
+          187
+        ]
+      ],
+      "sent": [
+        [
+          "backend/app/knowledge/markdown.py",
+          21,
+          32
+        ]
+      ],
+      "coverage": [
+        {
+          "path5": true,
+          "span5": false,
+          "sent": false
+        },
+        {
+          "path5": false,
+          "span5": false,
+          "sent": true
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "search_ms": 88,
+      "total_ms": 754,
+      "top5": [
+        [
+          "backend/app/knowledge/source_search.py",
+          47,
+          89
+        ],
+        [
+          "backend/app/api/documents.py",
+          298,
+          300
+        ],
+        [
+          "backend/app/api/documents.py",
+          291,
+          295
+        ],
+        [
+          "backend/app/knowledge/source_search.py",
+          1,
+          32
+        ],
+        [
+          "backend/app/knowledge/source_search.py",
+          47,
+          57
+        ]
+      ],
+      "sent": [
+        [
+          "backend/app/knowledge/source_search.py",
+          47,
+          58
+        ]
+      ],
+      "coverage": [
+        {
+          "path5": true,
+          "span5": true,
+          "sent": false
+        },
+        {
+          "path5": true,
+          "span5": true,
+          "sent": false
+        }
+      ]
+    }
+  ]
+}

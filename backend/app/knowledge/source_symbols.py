@@ -47,6 +47,12 @@ def extract(source, root, language):
     ]
     aliases = export_aliases(root) if language != "python" else {}
     imports = component_imports(root) if language == "tsx" else {}
+    from collections import defaultdict
+
+    from app.knowledge.source_bindings import collect
+
+    shadows = defaultdict(set)
+    bindings = []
     uses = []
     comments = []
     errors = []
@@ -77,6 +83,7 @@ def extract(source, root, language):
                 dict(parent=parent, **attributes, **source.span(extent.start_byte, extent.end_byte))
             )
             parent = len(symbols) - 1
+        collect(node, parent, bindings, shadows)
         stack.extend((child, parent) for child in reversed(node.named_children))
     if root.has_error and not errors:
         errors.append(source.span(0, len(source.data)))
@@ -84,7 +91,17 @@ def extract(source, root, language):
     from app.knowledge.source_chunks import chunks
 
     parts = list(chunks(source, symbols, errors, boundaries))
+    for use in bindings:
+        scope = use["scope"]
+        base = use["name"].partition(".")[0]
+        use["hidden"] = False
+        while scope is not None:
+            if base in shadows[scope]:
+                use["hidden"] = True
+                break
+            scope = symbols[scope]["parent"]
     return {
+        "bindings": bindings,
         "symbols": symbols,
         "uses": uses,
         "errors": errors,

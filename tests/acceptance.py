@@ -252,3 +252,29 @@ def test_live_repositories(isolated_stack):
         [sys.executable, "-m", "pytest", "tests/live_repositories.py", "-s", "-v", "--tb=short"],
         check=True,
     )
+
+
+def test_relations(isolated_stack, monkeypatch):
+    subprocess.run(
+        [sys.executable, "-m", "pytest", "tests/test_relations.py", "-q", "--tb=short"], check=True
+    )
+    if os.getenv("KH_RELATIONS_WEB"):
+        monkeypatch.setenv("KH_WEB_TEST", r"(116|168) ")
+        subprocess.run([sys.executable, "tests/phase2_web.py", "--documents"], check=True)
+
+
+def test_study(isolated_stack):
+    subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "pytest",
+            "tests/source_study.py",
+            "-s",
+            "-q",
+            "--tb=short",
+            "-k",
+            os.getenv("KH_STUDY", "173"),
+        ],
+        check=True,
+    )

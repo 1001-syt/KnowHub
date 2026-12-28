@@ -44,7 +44,7 @@ def describe(s, rid, path=None):
             )
         ).all()
     )
-    from app.knowledge.technology import classify
+    from app.knowledge.relations import stack_evidence
 
     files = manifest(s, rid)
     selected = files if path is None else {p: v for p, v in files.items() if p == path}
@@ -57,4 +57,4 @@ def describe(s, rid, path=None):
     for entry in listing["entries"]:
         if entry["type"] == "file" and summaries.get(entry["path"]):
             entry["analysis"] = summaries[entry["path"]]
-    return {"tree": listing, "stack": classify(selected)}
+    return {"tree": listing, "stack": stack_evidence(s, rid, selected)}

@@ -527,7 +527,7 @@ test("116 候选快照按清单核对声明，独立展示源码引用和部署�
   await expect(declared).not.toContainText("~19.0.1");
   await expect(
     evidence.getByRole("region", { name: "源码引用" }),
-  ).toContainText("尚未自动核对依赖引用");
+  ).toContainText("外部导入 · httpx");
   const deployed = evidence.getByRole("region", { name: "部署配置" });
   await expect(deployed).toContainText("nginx:1.27");
   await expect(deployed).toContainText("harbor-demo:v1");
@@ -780,4 +780,138 @@ test("143 146 无文档项目经 pi 查阅两个版本并隔离私人引用", as
   ).toHaveCount(0);
   await member.close();
   await outsider.close();
+});
+
+test("168 从注册路径追到处理函数与调用原文", async ({ page }) => {
+  await enter(page);
+  await page.getByRole("button", { name: "源码来源" }).click();
+  await page.getByLabel("来源名称").fill("路由样本168");
+  const created = page.waitForResponse(
+    (r) => r.request().method() === "POST" && r.url().endsWith("/sources"),
+  );
+  await page.getByRole("button", { name: "添加来源" }).click();
+  const sid = (await (await created).json()).id;
+  const panel = page.getByRole("region", { name: "导入项目" });
+  await panel
+    .getByLabel("选择项目目录")
+    .setInputFiles(resolve("..", "tests", "fixtures", "routes"));
+  await panel.getByLabel("导入来源").selectOption(String(sid));
+  await panel.getByRole("button", { name: "上传暂存" }).click();
+  await panel.getByRole("checkbox", { name: /整套替换/ }).check();
+  await panel.getByRole("button", { name: "确认替换范围" }).click();
+  await panel
+    .getByRole("button", { name: "发布快照" })
+    .click({ timeout: 30000 });
+  const view = page.getByRole("region", { name: "已发布项目" });
+  await expect(view).toContainText("路由样本168");
+  for (const [kind, q, name, body] of [
+    ["route", "books", "处理函数 · show", "def show"],
+    ["call", "show", "show → lookup", "return lookup()"],
+  ]) {
+    await view.getByLabel("查询关系").selectOption(kind);
+    await view.getByLabel("搜索源码").fill(q);
+    await view.getByRole("button", { name: "查找源码" }).click();
+    await view
+      .getByRole("button", { name: new RegExp(name) })
+      .first()
+      .click();
+    await expect(view.getByLabel("源码原文")).toContainText(body);
+  }
+});
+
+test("181 自测副本导入、阅读登录实现与历史回看", async ({ page }) => {
+  test.setTimeout(120000);
+  const python = resolve(
+    "..",
+    ".venv",
+    process.platform === "win32" ? "Scripts/python.exe" : "bin/python",
+  );
+  const dir = test.info().outputPath("knowhub");
+  await mkdir(dir, { recursive: true });
+  execFileSync(
+    python,
+    [
+      "-c",
+      [
+        "from self_sample import files",
+        "from pathlib import Path",
+        "import sys",
+        "for p,data in files().items():",
+        "    out=Path(sys.argv[1])/p",
+        "    out.parent.mkdir(parents=True,exist_ok=True)",
+        "    out.write_bytes(data)",
+      ].join("\n"),
+      dir,
+    ],
+    {
+      cwd: resolve(".."),
+      env: {
+        ...process.env,
+        PYTHONPATH: ["backend", "tests"].join(
+          process.platform === "win32" ? ";" : ":",
+        ),
+      },
+    },
+  );
+  await page.goto(process.env.KH_WEB_ORIGIN!);
+  await page.getByLabel("账号", { exact: true }).fill("editor");
+  await page
+    .getByLabel("密码", { exact: true })
+    .fill(process.env.KH_DEMO_PASSWORD!);
+  await page.getByRole("button", { name: "登录", exact: true }).click();
+  await page.getByRole("button", { name: /源码问答验收/ }).click();
+  await page.getByRole("button", { name: "源码来源" }).click();
+  await page.getByLabel("来源名称").fill("新人自测181");
+  const created = page.waitForResponse(
+    (r) => r.request().method() === "POST" && r.url().endsWith("/sources"),
+  );
+  await page.getByRole("button", { name: "添加来源" }).click();
+  const sid = (await (await created).json()).id;
+  const panel = page.getByRole("region", { name: "导入项目" });
+  async function publish() {
+    await panel.getByLabel("选择项目目录").setInputFiles(dir);
+    await panel.getByLabel("导入来源").selectOption(String(sid));
+    await panel.getByRole("button", { name: "上传暂存" }).click();
+    await panel.getByRole("checkbox", { name: /整套替换/ }).check();
+    await panel.getByRole("button", { name: "确认替换范围" }).click();
+    const sent = page.waitForResponse((r) => r.url().endsWith("/publish"));
+    await panel
+      .getByRole("button", { name: "发布快照" })
+      .click({ timeout: 45000 });
+    expect((await sent).ok()).toBeTruthy();
+  }
+  await publish();
+  const reading = page
+    .locator(".guideGrid section")
+    .filter({ hasText: "推荐阅读入口" });
+  await expect(reading).toContainText("backend/app/api/auth.py", {
+    timeout: 20000,
+  });
+  const view = page.getByRole("region", { name: "已发布项目" });
+  await view.getByLabel("精确定位").check();
+  await view.getByLabel("搜索源码").fill("login");
+  await view.getByRole("button", { name: "查找源码" }).click();
+  await view
+    .getByRole("button", { name: /auth.py.*login/ })
+    .first()
+    .click();
+  await expect(view.getByLabel("源码原文")).toContainText("verify_and_update");
+  await page.getByLabel("向当前项目提问").fill("login");
+  await page.getByRole("button", { name: "继续提问" }).click();
+  const answer = page.locator(".response").last();
+  await expect(answer).toContainText("站内检索", { timeout: 20000 });
+  const ref = answer.getByRole("button", { name: "查看原文 1", exact: true });
+  await ref.click();
+  const dialog = page.getByRole("dialog", { name: "引用原文" });
+  await expect(dialog.locator("mark")).toContainText("async def login");
+  await dialog.getByRole("button", { name: "收起原文" }).click();
+  await writeFile(
+    join(dir, "backend/app/api/auth.py"),
+    "\n# updated sample\n",
+    { flag: "a" },
+  );
+  await publish();
+  await ref.click();
+  await expect(dialog).toContainText("文件已有更新");
+  await expect(dialog.locator("mark")).toContainText("async def login");
 });

@@ -5,7 +5,7 @@ from app.knowledge import source_chunks, source_parser
 from app.knowledge.source_versions import read_version
 from sqlalchemy import select
 
-EXTRACTOR = "symbols-v2"
+EXTRACTOR = "symbols-v4"
 
 
 def attach(s, row, version):

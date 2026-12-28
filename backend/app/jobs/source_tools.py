@@ -136,6 +136,10 @@ class SourceTools:
             rows = [{"path": p} for p in paths]
         elif args.name == "find_definition":
             rows = [self.locate(hit) for hit in definitions(s, pid, uid, args.symbol)[:20]]
+        elif args.name == "query_relations":
+            from app.knowledge.relation_query import query
+
+            rows = [self.locate(hit) for hit in query(s, pid, uid, args.kind, args.query, 20)]
         elif args.name == "search_source":
             from app.knowledge.source_search import search
 

@@ -27,6 +27,7 @@ type Fact = {
 export type Stack = {
   declarations: Fact[];
   references: Fact[];
+  unresolved?: Fact[];
   deployments: Fact[];
   issues: Fact[];
 };
@@ -50,7 +51,13 @@ function description(row: Fact) {
         ? "暂不支持此写法"
         : "无法解析此处配置";
     case "reference":
-      return row.name;
+      return (
+        (row.ecosystem === "unresolved"
+          ? "未定位 · "
+          : row.ecosystem === "external"
+            ? "外部导入 · "
+            : "本地依赖 · ") + row.name
+      );
     case "entry":
       return [row.package, "入口 " + row.name].filter(Boolean).join(" · ");
     default:
@@ -131,9 +138,15 @@ export default function Technology({ stack }: { stack: Stack }) {
         {stack.references.length ? (
           <Records rows={stack.references} />
         ) : (
-          <p>尚未自动核对依赖引用，无法据此确认依赖的使用情况。</p>
+          <p>未找到可确认的静态导入。</p>
         )}
       </section>
+      {!!stack.unresolved?.length && (
+        <section aria-label="未解析导入">
+          <h4>未解析导入</h4>
+          <Records rows={stack.unresolved} />
+        </section>
+      )}
       <section aria-label="部署配置" className="mt-3">
         <h4 className="font-semibold">部署配置</h4>
         <p>配置仅说明预期部署方式，服务运行状态尚未验证。</p>

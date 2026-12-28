@@ -1,0 +1,103 @@
+{
+  "commit": "4408790275fabbbaa8ec9cbabc42c862824cd070",
+  "files": {
+    "pyproject.toml": {
+      "sha256": "7b70c8fec659fa91f8dc383a300ebe7a2891141dd7602d503e2f01bc88cee961",
+      "omitted": []
+    },
+    "web/package.json": {
+      "sha256": "b8990c4686f96ffde00e4ffee6cb5b1e9a8a2854455650e21465b9cc40f5980f",
+      "omitted": []
+    },
+    "web/app/page.tsx": {
+      "sha256": "0d9e49ae52b9ea73e8692eca7c47faeb2963da0ad6e0e9a8b7a9733178e14777",
+      "omitted": [
+        204,
+        205,
+        210
+      ]
+    },
+    "web/app/client.ts": {
+      "sha256": "23e5c4a5666556853614d596e4180f364d762197b9ef56ff5f71218f45087413",
+      "omitted": [
+        12
+      ]
+    },
+    "backend/app/main.py": {
+      "sha256": "ff0221db49419e8f9b2d2556adb8182d7ce9f5570cffc31b52fff53d5f19735d",
+      "omitted": []
+    },
+    "backend/app/api/auth.py": {
+      "sha256": "78bc323c2ef42bb71f93f92c8ee032d5ccd8fe281b9515114e8b1c221d54cbaf",
+      "omitted": [
+        29,
+        64,
+        66,
+        96,
+        97,
+        110,
+        113
+      ]
+    },
+    "backend/app/api/documents.py": {
+      "sha256": "5fa9f297ea35315479666cd7fe9137b99bc54967ee00ccea00e5e2015d9dd0c6",
+      "omitted": [
+        84
+      ]
+    },
+    "backend/app/jobs/bridge.py": {
+      "sha256": "ded81cb4e949744385f366228ccaf494e9c80332150e1d33f09fd5bd35d3b19f",
+      "omitted": [
+        48,
+        118
+      ]
+    },
+    "backend/app/jobs/worker.py": {
+      "sha256": "6110637a5c388986e7956c6e421b047dd78cfe30b8abff108fd843e7417681d1",
+      "omitted": []
+    },
+    "backend/app/jobs/answers.py": {
+      "sha256": "53e6e1349465eb19ee0539811c3b1498acdaa3f12b9e2b41158befbd45d5b36a",
+      "omitted": []
+    },
+    "backend/app/domain/access.py": {
+      "sha256": "f572e41696b048c5ba963c24829e7805d6c2289556ac0cfd991a93c872fa681c",
+      "omitted": []
+    },
+    "backend/app/knowledge/markdown.py": {
+      "sha256": "44b424e1c5cb29b69c5b8a943b2af3bead5b2ad0d06ecca580d8baad218b7159",
+      "omitted": []
+    },
+    "backend/app/knowledge/source_search.py": {
+      "sha256": "2d71ec58762e8683516a24fcf9ccb0bc7be7ef6e3039574de005e4dcbadda997",
+      "omitted": []
+    },
+    "backend/app/knowledge/source_read.py": {
+      "sha256": "abbe2a5ffc077938f4b79cf81e03391e9f02d5c6f9fe20e4b988d90e1649f163",
+      "omitted": []
+    },
+    "backend/app/knowledge/source_query.py": {
+      "sha256": "00d5716138417140c3ec6b092a847758224673a41578dfe1efcc9b6d3970a67c",
+      "omitted": []
+    },
+    "backend/app/knowledge/citations.py": {
+      "sha256": "a3fdf23bf7981559f012ca8967a107fcdd4a265898030ec64d9a620b59b40dc9",
+      "omitted": []
+    },
+    "agent-runtime/src/tools.mjs": {
+      "sha256": "673cba70d9a6421eac861a5456b7a004542d41edd11b0f914ce58fd9df06fe23",
+      "omitted": []
+    },
+    "agent-runtime/src/execution.mjs": {
+      "sha256": "e24995269f3fc01a49788cb636127716031c1281d5fd27595a237dca2c98fe32",
+      "omitted": [
+        173,
+        177
+      ]
+    },
+    "agent-runtime/src/protocol.ts": {
+      "sha256": "06054dd398c6269cd031b8b2a07f45a3f3ab55cfdf26c7e0caba88efb538e82b",
+      "omitted": []
+    }
+  }
+}

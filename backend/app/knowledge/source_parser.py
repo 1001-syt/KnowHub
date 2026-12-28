@@ -160,6 +160,9 @@ def parse(language, data):
     from app.knowledge.source_symbols import extract
 
     details = extract(source, root, language)
+    from app.knowledge.relations import imports
+
+    details["imports"] = list(imports(root, language, details, data))
     status = "partial" if details["errors"] else "ok"
     return dict(
         language=language, root=root.type, status=status, starts=list(source.starts), **details

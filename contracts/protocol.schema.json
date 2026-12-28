@@ -480,6 +480,36 @@
       "title": "RecordRow",
       "type": "object"
     },
+    "Relations": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "const": "query_relations",
+          "title": "Name",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "import",
+            "reference",
+            "call",
+            "route",
+            "model",
+            "uncertain"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "query": {
+          "maxLength": 256,
+          "title": "Query",
+          "type": "string"
+        }
+      },
+      "required": ["name", "kind", "query"],
+      "title": "Relations",
+      "type": "object"
+    },
     "Run": {
       "additionalProperties": false,
       "properties": {
@@ -675,6 +705,7 @@
               "browse_directory": "#/$defs/Browse",
               "find_definition": "#/$defs/Definition",
               "query_development": "#/$defs/Development",
+              "query_relations": "#/$defs/Relations",
               "read_document_sections": "#/$defs/Read",
               "read_lines": "#/$defs/Lines",
               "search_project_documents": "#/$defs/Search",
@@ -694,6 +725,9 @@
             },
             {
               "$ref": "#/$defs/Definition"
+            },
+            {
+              "$ref": "#/$defs/Relations"
             },
             {
               "$ref": "#/$defs/SourceSearch"

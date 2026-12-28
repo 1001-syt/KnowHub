@@ -79,7 +79,11 @@ def save(url, root, dest, key):
 
 def restore(url, root, dest, key):
     bundle = json.loads(Fernet(key).decrypt((dest / "manifest.enc").read_bytes()))
-    if bundle["files"] != hashes(dest) or (root.exists() and any(root.iterdir())):
+    actual = hashes(dest)
+    missing = bundle["files"].keys() - actual.keys()
+    if missing:
+        raise ValueError("missing backup file " + min(missing))
+    if bundle["files"] != actual or (root.exists() and any(root.iterdir())):
         raise ValueError("invalid snapshot or nonempty volume")
     engine = create_engine(url, hide_parameters=True)
     try:
@@ -112,7 +116,9 @@ def restore(url, root, dest, key):
                 versions = c.execute(text("SELECT source_id,path_id,id,digest FROM file_versions"))
                 for sid, path_id, vid, digest in versions:
                     if files.get(f"versions/sources/{sid}/{path_id}/{vid}") != digest:
-                        raise ValueError("source version digest mismatch")
+                        raise ValueError(
+                            f"source version digest mismatch versions/sources/{sid}/{path_id}/{vid}"
+                        )
             if schema.has_table("source_stages"):
                 stages = c.execute(
                     text("SELECT items FROM source_stages WHERE state IN ('preview','confirmed')")
@@ -127,6 +133,36 @@ def restore(url, root, dest, key):
     finally:
         engine.dispose()
     return bundle["keys"]
+
+
+def rebuild(s):
+    """Offline, inside one transaction. Keep immutable file and analysis identities."""
+    from app.db.models import SnapshotFile, SourceHit, SourceRequest
+    from app.knowledge.relations import VERSION, build
+    from app.knowledge.snapshots import manifest
+    from app.knowledge.source_index import index_file
+    from app.knowledge.source_release import checked
+    from sqlalchemy import delete, select
+
+    total = 0
+    for request in s.scalars(select(SourceRequest).filter_by(state="published").with_for_update()):
+        files = manifest(s, request.id)
+        seal = request.seal
+        if seal.get("relation_version") != VERSION or seal["versions"] != {
+            p: v.id for p, v in files.items()
+        }:
+            raise ValueError("restore with matching release and snapshot")
+        if build(s, request.id) != seal["relations"]:
+            raise ValueError("relation mismatch")
+        s.execute(delete(SourceHit).where(SourceHit.snapshot_id == request.id))
+        for row in s.scalars(select(SnapshotFile).filter_by(request_id=request.id)):
+            expected = row.indexed_rows
+            index_file(s, row, files[row.path])
+            if row.indexed_rows != expected:
+                raise ValueError("index count changed")
+            total += expected
+        checked(s, request.id)
+    return total
 
 
 if __name__ == "__main__":

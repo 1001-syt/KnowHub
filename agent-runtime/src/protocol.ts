@@ -8,6 +8,18 @@ const line = z.int().positive().max(2147483647);
 const day = z.union([z.literal(""), z.iso.date()]);
 const args = z.discriminatedUnion("name", [
   z.strictObject({
+    name: z.literal("query_relations"),
+    kind: z.enum([
+      "import",
+      "reference",
+      "call",
+      "route",
+      "model",
+      "uncertain",
+    ]),
+    query: z.string().max(256),
+  }),
+  z.strictObject({
     name: z.literal("browse_directory"),
     directory: z.string().max(1024),
   }),

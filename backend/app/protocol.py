@@ -65,6 +65,12 @@ class Definition(Strict):
     symbol: Query
 
 
+class Relations(Strict):
+    name: Literal["query_relations"]
+    kind: Literal["import", "reference", "call", "route", "model", "uncertain"]
+    query: str = Field(max_length=256)
+
+
 class SourceSearch(Strict):
     name: Literal["search_source"]
     query: Query
@@ -147,7 +153,7 @@ class Tool(Envelope):
     kind: Literal["tool"]
     request_id: Id
     args: Annotated[
-        Search | Read | Browse | Definition | SourceSearch | Lines | Development,
+        Search | Read | Browse | Definition | Relations | SourceSearch | Lines | Development,
         Field(discriminator="name"),
     ]
 

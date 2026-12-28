@@ -2,6 +2,12 @@
 
 当前迁移为 p160。见[阶段十九实测](tests/reports/phase-19.md)、[阶段十八实测](tests/reports/phase-18.md)、[阶段十六与十七实测](tests/reports/phase-16-17.md)、[阶段十五实测](tests/reports/phase-15.md)、[阶段十四实测](tests/reports/phase-14.md)、[阶段十三实测](tests/reports/phase-13.md)、[阶段十二实测](tests/reports/phase-12.md)、[阶段十一实测](tests/reports/phase-11.md)、[部署与回退](deploy/release.md)和[备份与恢复](deploy/recovery.md)。首版 p67 的[交付记录](tests/reports/phase-9.md)及下文各阶段笔记保留当时的环境信息。
 
+## 阶段二十、二十一 · 静态关系与源码自测
+
+发布源码后在项目源码页选择符号引用、模块依赖、调用路径、API 路由、数据库模型或待核实调用，按名称或路径筛选，点击行号打开原文。旧快照需重新导入发布才能生成关系。提问“修改 go 会影响哪些模块？”可查看有据可查的直接使用、间接依赖和动态线索。结果限同一可见来源，不保证运行时覆盖。查询工具只返回位置，证据需另行读取。
+
+见[静态关系记录](tests/reports/phase-20.md)、[源码自测与交付范围](tests/reports/phase-21.md)和[十题候选集](tests/reports/self-review.md)。真实模型质量、Linux 现场与新人独立验收仍待核对。
+
 ## 阶段十九 · 研发记录与项目时间线
 
 在“连接仓库”填写 UTC 起止日期，两端均包含。留空时只同步文件。保存后立即同步并检查预览中的记录总数、排除数和文件变化。修改日期、分支或目录后需再次确认。限定目录时只纳入该目录的提交。整仓模式还同步按更新时间筛选的问题，以及目标为指定分支的请求。已合并请求按合并时间筛选，其余按更新时间筛选。

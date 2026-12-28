@@ -28,6 +28,24 @@ export function tools(callback, source = false) {
             { directory: { type: "string", maxLength: 1024 } },
           ),
           tool(
+            "query_relations",
+            "Locate static relations by path or symbol. Empty query lists examples. Read returned lines for citations. Uncertain calls are not confirmed.",
+            {
+              kind: {
+                type: "string",
+                enum: [
+                  "import",
+                  "reference",
+                  "call",
+                  "route",
+                  "model",
+                  "uncertain",
+                ],
+              },
+              query: { type: "string", maxLength: 256 },
+            },
+          ),
+          tool(
             "find_definition",
             "Find exact, unqualified symbol names. Locations are not citations.",
             { symbol: { type: "string", minLength: 1, maxLength: 256 } },

@@ -73,6 +73,7 @@ function Search({ pid, items }: { pid: number; items: Item[] }) {
   const [hits, show] = useState<Hit[]>([]);
   const [excerpt, set] = useState<Hit & { text: string }>();
   const [error, fail] = useState("");
+  const [relation, selectRelation] = useState("");
   const [exact, toggle] = useState(false);
   const seq = useRef(0);
   async function search(form: FormData) {
@@ -81,20 +82,24 @@ function Search({ pid, items }: { pid: number; items: Item[] }) {
     fail("");
     show([]);
     const q = String(form.get("q")).trim();
-    if (!q) return;
+    if (!q && !relation) return;
     const query = new URLSearchParams({ name: q });
     for (const key of ["source_id", "path", "owner"]) {
       const value = form.get(key);
       if (value) query.set(key, String(value));
     }
     try {
-      const rows = exact
-        ? await api<Hit[]>(base + "/definitions?" + query)
-        : (
-            await api<{ hits: Hit[] }>(
-              base + "/search?q=" + encodeURIComponent(q),
-            )
-          ).hits;
+      const rows = relation
+        ? await api<Hit[]>(
+            base + "/relations?" + new URLSearchParams({ kind: relation, q }),
+          )
+        : exact
+          ? await api<Hit[]>(base + "/definitions?" + query)
+          : (
+              await api<{ hits: Hit[] }>(
+                base + "/search?q=" + encodeURIComponent(q),
+              )
+            ).hits;
       if (run !== seq.current) return;
       show(rows);
       if (!rows.length) fail("可读文件中没有匹配结果。");
@@ -138,17 +143,45 @@ function Search({ pid, items }: { pid: number; items: Item[] }) {
           aria-label="搜索源码"
           name="q"
           maxLength={256}
-          placeholder={exact ? "完整符号名" : "输入问题或函数名"}
-          required
+          placeholder={
+            relation
+              ? "路径或名称，可留空"
+              : exact
+                ? "完整符号名"
+                : "输入问题或函数名"
+          }
+          required={!relation}
         />
-        <label>
-          <input
-            type="checkbox"
-            checked={exact}
-            onChange={(e) => toggle(e.target.checked)}
-          />
-          精确定位
-        </label>
+        <select
+          aria-label="查询关系"
+          value={relation}
+          onChange={(e) => {
+            selectRelation(e.target.value);
+            toggle(false);
+            show([]);
+            set(undefined);
+            fail("");
+            seq.current++;
+          }}
+        >
+          <option value="">源码搜索</option>
+          <option value="reference">符号引用</option>
+          <option value="import">模块依赖</option>
+          <option value="call">调用路径</option>
+          <option value="route">API 路由</option>
+          <option value="model">数据库模型</option>
+          <option value="uncertain">待核实调用</option>
+        </select>
+        {!relation && (
+          <label>
+            <input
+              type="checkbox"
+              checked={exact}
+              onChange={(e) => toggle(e.target.checked)}
+            />
+            精确定位
+          </label>
+        )}
         {exact && (
           <>
             <select name="source_id" aria-label="限定来源">
@@ -165,6 +198,12 @@ function Search({ pid, items }: { pid: number; items: Item[] }) {
         )}
         <button>查找源码</button>
       </form>
+      {relation && (
+        <p>
+          静态分析仅列出已收录的位置，最多 100
+          条。调用路径最多五层。点击行号查看源码。
+        </p>
+      )}
       {error && <p role="status">{error}</p>}
       <ul className="results">
         {hits.map((hit, i) => (
