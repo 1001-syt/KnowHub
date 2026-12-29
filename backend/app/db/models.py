@@ -599,3 +599,19 @@ class RepositoryGrant(Base):
     source_id: Mapped[int] = mapped_column(ForeignKey("repositories.source_id"), primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
     encrypted: Mapped[str] = mapped_column(Text)
+
+
+class KnowledgeEntry(Base):
+    """Project-scoped annotations. A correction appends a new event."""
+
+    __tablename__ = "knowledge_entries"
+    __table_args__ = (Index("ix_knowledge_subject", "project_id", "action", "subject"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey("projects.id"))
+    actor_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    action: Mapped[str] = mapped_column(String(24))
+    subject: Mapped[str] = mapped_column(String(128))
+    data: Mapped[dict] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(
+        default=lambda: datetime.now(UTC).replace(tzinfo=None, microsecond=0)
+    )

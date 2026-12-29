@@ -8,13 +8,18 @@ MISSING_REASON = "决策依据未说明"
 MISSING_STATUS = "进度缺少日期和状态"
 
 
-def route(s, job, data, reg):
-    q = data["question"]
+def intents(q):
     needs_reason = re.search(r"为何|为什么|动机|原因|选型|why\b", q, re.IGNORECASE)
     needs_status = re.search(r"何时|什么时候|进度|进展|上线|when\b", q, re.IGNORECASE)
     implementation = not (needs_reason or needs_status) or re.search(
         r"实现|怎么做|如何做|返回|怎么调用|怎么运行|如何调用|代码在哪", q
     )
+    return bool(implementation), bool(needs_reason), bool(needs_status)
+
+
+def route(s, job, data, reg):
+    q = data["question"]
+    implementation, needs_reason, needs_status = intents(q)
     items = []
     if needs_reason or needs_status:
         notes = [(r["body"], r["id"]) for r in data["evidence"]]

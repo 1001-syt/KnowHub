@@ -12,10 +12,12 @@ from app.api import (
     documents,
     guides,
     jobs,
+    knowledge,
     models,
     project_import,
     projects,
     repositories,
+    research,
     sources,
 )
 from app.api.protection import protect
@@ -42,10 +44,12 @@ def create_app() -> FastAPI:
 
     api.include_router(auth.router)
     api.include_router(code.router)
+    api.include_router(knowledge.router)
     api.include_router(conversations.router)
     api.include_router(projects.router)
     api.include_router(sources.router)
     api.include_router(repositories.router)
+    api.include_router(research.router)
     api.include_router(project_import.router)
     api.include_router(admin.router)
     api.include_router(models.router)

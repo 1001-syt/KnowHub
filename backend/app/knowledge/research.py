@@ -1,0 +1,210 @@
+"""Private research never joins the ordinary conversation namespace."""
+
+from app.db.models import Membership, Project
+from app.domain.access import memberships
+from app.knowledge.source_query import visible
+from fastapi import HTTPException
+
+
+def pin(s, uid, ids):
+    pins = []
+    for pid in ids:
+        project = s.get(Project, pid, with_for_update={"read": True}, populate_existing=True)
+        if not project or not s.scalar(
+            memberships(uid).where(Membership.project_id == pid).with_for_update(read=True)
+        ):
+            raise HTTPException(404)
+        sources = {str(v["source_id"]): rid for rid, v in visible(s, pid, uid).items()}
+        from app.db.models import Audit
+        from sqlalchemy import func, select
+
+        stamp = s.scalar(
+            select(func.max(Audit.id)).where(
+                Audit.project_id == pid,
+                (
+                    (Audit.target_id == uid)
+                    & (
+                        Audit.action.like("member.%")
+                        | Audit.action.like("owner.%")
+                        | Audit.action.like("source.grant.%")
+                        | Audit.action.like("source.revoke.%")
+                    )
+                )
+                | Audit.action.in_(("source.disable", "source.enable")),
+            )
+        )
+        pins.append(
+            {"project_id": pid, "revision": project.revision, "sources": sources, "access": stamp}
+        )
+    return pins
+
+
+def task(s, tid, uid):
+    from app.db.models import KnowledgeEntry
+
+    row = s.get(KnowledgeEntry, tid)
+    if not row or row.action != "research" or row.actor_id != uid:
+        raise HTTPException(404)
+    from sqlalchemy import select
+
+    if s.scalar(select(KnowledgeEntry.id).filter_by(action="stale", subject=str(tid))):
+        raise HTTPException(409)
+    if pin(s, uid, row.data["projects"]) != row.data["pins"]:
+        raise HTTPException(409)
+    return row
+
+
+def candidates(s, uid, scope, question):
+    from app.db.models import SourceBlock
+    from app.knowledge import catalog
+    from app.knowledge.search import search as documents
+    from app.knowledge.source_read import read
+    from app.knowledge.source_search import search
+
+    pid = scope["project_id"]
+    refs = []
+    for hit in search(s, pid, uid, question)["hits"]:
+        try:
+            ref = read(
+                s,
+                pid,
+                uid,
+                hit["snapshot_id"],
+                hit["version_id"],
+                hit["first"],
+                min(hit["last"], hit["first"] + 11),
+            )
+        except ValueError:
+            continue
+        if hit["kind"] == "definition" and hit["last"] > ref["last"]:
+            try:
+                ref = read(
+                    s,
+                    pid,
+                    uid,
+                    hit["snapshot_id"],
+                    hit["version_id"],
+                    hit["first"],
+                    min(hit["last"], hit["first"] + 59),
+                )
+            except ValueError:
+                pass
+        refs.append(dict(ref, key=f"f{hit['version_id']}", kind=hit["kind"]))
+    if scope["revision"]:
+        docs = documents(s, uid, pid, scope["revision"], question, limit=3)["hits"]
+        if docs:
+            items = catalog.catalog(s, pid, uid)
+            for hit in docs:
+                vid = hit["version_id"]
+                b = s.get(SourceBlock, (vid, hit["sources"][0]))
+                span = {
+                    "key": f"d{vid}",
+                    "first": b.line,
+                    "last": b.line + min(12, len(b.body.splitlines())) - 1,
+                }
+                try:
+                    r = catalog.read(s, pid, items, span)
+                except HTTPException as exc:
+                    if exc.status_code != 422:
+                        raise
+                    continue
+                refs.append({k: v for k, v in r.items() if k != "uploaded_at"})
+    return {
+        "project_id": pid,
+        "name": s.get(Project, pid).name,
+        "revision": scope["revision"],
+        "refs": refs,
+    }
+
+
+def collect(factory, tid, uid):
+    with factory.begin() as s:
+        data = task(s, tid, uid).data
+    groups = []
+    for scope in data["pins"]:
+        with factory.begin() as s:
+            task(s, tid, uid)
+            groups.append(candidates(s, uid, scope, data["question"]))
+    with factory.begin() as s:
+        task(s, tid, uid)
+    return groups
+
+
+def compare(s, uid, question, groups):
+    from app.knowledge import catalog, experience
+    from app.knowledge.source_search import terms
+
+    for group in groups:
+        pid = group["project_id"]
+        items = catalog.catalog(s, pid, uid)
+        refs = group["refs"]
+        facts = {
+            k: {"text": "资料未说明", "refs": []}
+            for k in ("implementation", "condition", "incident", "reuse")
+        }
+        for index, ref in enumerate(refs):
+            if ref.get("kind") in ("definition", "text") and items[ref["key"]]["kind"] == "code":
+                facts["implementation"] = {"text": ref["text"], "refs": [index]}
+                break
+        matches = []
+        for row in experience.listing(s, pid, items):
+            text = row["symptom"].casefold()
+            if any(t in text for t in terms(question)):
+                matches.append(row)
+        if len(matches) == 1:
+            case = matches[0]
+            indices = []
+            for ref in case["refs"]:
+                source = catalog.read(s, pid, items, ref)
+                indices.append(len(refs))
+                refs.append({k: v for k, v in source.items() if k != "uploaded_at"})
+            for label, field in [
+                ("condition", "condition"),
+                ("incident", "symptom"),
+                ("reuse", "fix"),
+            ]:
+                if case[field]:
+                    facts[label] = {"text": case[field], "refs": indices}
+        group["comparison"] = facts
+    return "建议在新项目中先核对适用条件与流量范围，再用隔离环境验证候选做法。"
+
+
+def result(s, tid, uid):
+    """One permission gate for the stored result and all its representations."""
+    from app.db.models import Document, KnowledgeEntry, Source
+    from app.domain.repository_access import verified
+    from app.jobs.research import outcome
+    from sqlalchemy import select
+
+    row = s.get(KnowledgeEntry, tid)
+    if not row or row.action != "research" or row.actor_id != uid:
+        raise HTTPException(404)
+    cached = outcome(s, tid)
+    if not cached or cached.action != "result":
+        task(s, tid, uid)
+        return {"state": cached.action if cached else "queued"}
+    for group, scope in zip(cached.data["groups"], row.data["pins"], strict=True):
+        pid = scope["project_id"]
+        s.get(Project, pid, with_for_update={"read": True})
+        if group["project_id"] != pid or not s.scalar(
+            memberships(uid).where(Membership.project_id == pid).with_for_update(read=True)
+        ):
+            raise HTTPException(404)
+        allowed = set(
+            s.scalars(verified(s, pid, uid).with_only_columns(Source.id).with_for_update(read=True))
+        )
+        if not {int(k) for k in scope["sources"]} <= allowed:
+            raise HTTPException(404)
+        for ref in group["refs"]:
+            if ref["project_id"] != pid:
+                raise HTTPException(404)
+            if ref["source_id"] is not None:
+                if ref["source_id"] not in allowed:
+                    raise HTTPException(404)
+            elif not s.scalar(
+                select(Document.id).filter_by(
+                    id=ref["document_id"], project_id=pid, deleted_at=None
+                )
+            ):
+                raise HTTPException(404)
+    return dict(state="done", id=tid, question=row.data["question"], **cached.data)

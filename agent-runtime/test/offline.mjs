@@ -78,6 +78,17 @@ serve(new Budget(join(root, "budget.json")), async (_, opts) => {
       );
     const input = payload.messages.find((m) => m.role === "user").content;
     const info = JSON.parse(typeof input === "string" ? input : input[0].text);
+    if (info.phase && info.refs) {
+      const chosen = [...new Set(info.refs.map((r) => r.project_id))].map(
+        () => 0,
+      );
+      return new Response(
+        packet({ role: "assistant", content: JSON.stringify(chosen) }) +
+          packet({}, "stop") +
+          "data: [DONE]\n\n",
+        { headers },
+      );
+    }
     const steps =
       info.question === "查接口 books"
         ? [["query_relations", { kind: "route", query: "books" }]]

@@ -179,3 +179,69 @@ async def measure(api, sessions, job, snapshot, mode, item, corpus):
         "sent": safe(head + more),
         "cited": safe(cited),
     }
+
+
+def diagnose(point, indexed, recalled, top5, read, cited):
+    """Never infer a ranking miss from the absence of an index record."""
+    for label, rows in zip(
+        ("未索引", "未召回", "排序靠后", "读取不全", "回答遗漏"),
+        (indexed, recalled, top5, read, cited),
+        strict=True,
+    ):
+        if not coverage(point, rows)[1]:
+            return label
+    return None
+
+
+def replay_gaps():
+    import json
+    from pathlib import Path
+
+    from reading_trial import project
+    from self_review import questions
+    from self_sample import files
+    from trial_key import expected
+
+    result = []
+    for name, corpus, keys in [
+        ("tuning", files(), [q["points"] for q in questions]),
+        ("depot", project(), expected),
+    ]:
+        rows = json.loads(
+            (Path(__file__).parent / "reports" / (name + ".json")).read_text(encoding="utf8")
+        )
+        stats = {
+            "name": name,
+            "points": 0,
+            "top5": 0,
+            "first": 0,
+            "single": 0,
+            "complete": 0,
+            "cited": 0,
+            "ms": 0,
+            "bytes": 0,
+            "calls": 0,
+            "gaps": [],
+        }
+        for q, (case, targets) in enumerate(zip(rows, keys, strict=True), 1):
+            r = case["legacy"]
+            for field in ("ms", "bytes", "calls"):
+                stats[field] += r[field]
+            for path, a, b, *_ in targets:
+                point = (sorted(corpus).index(path) + 1, a, b)
+                check = trace(point, r["top5"], r["initial"], r["more"], r["sent"], r["cited"])
+                stats["points"] += 1
+                stats["first"] += coverage(point, r["initial"])[0]
+                stats["top5"] += coverage(point, r["top5"])[1]
+                stats["single"] += check["single"]
+                stats["complete"] += check["merged"]
+                stats["cited"] += coverage(point, r["cited"])[1]
+                if check["gap"]:
+                    # A saved top-five miss needs a new index / candidate trace before attribution.
+                    if check["gap"] == "top5":
+                        raise ValueError("missing index and candidate trace")
+                    stats["gaps"].append(
+                        (q, diagnose(point, r["top5"], r["top5"], r["top5"], r["sent"], r["cited"]))
+                    )
+        result.append(stats)
+    return result

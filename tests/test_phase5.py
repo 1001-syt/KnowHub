@@ -189,7 +189,10 @@ def runtime(monkeypatch, request, tmp_path):
         monkeypatch.setenv(name, env[name])
     root = Path(__file__).parents[1]
     script = "agent-runtime/dist/main.js"
-    if getattr(request, "param", None) == "offline":
+    if getattr(request, "param", None) in ("offline", "offline_research"):
+        if request.param == "offline_research":
+            # Keep the normal pi lease for multi-project permission checks.
+            env["KH_WEB_FIXTURE"] = "1"
         script = "agent-runtime/test/offline.mjs"
         env["KH_TEST_DIR"] = str(tmp_path)
     with subprocess.Popen(

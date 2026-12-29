@@ -217,6 +217,7 @@ def main():
             root = stack.enter_context(tempfile.TemporaryDirectory())
             stack.enter_context(patch.dict(os.environ, KH_DOCUMENT_ROOT=root))
             api_env["KH_DOCUMENT_ROOT"] = root
+            api_env["KH_TEST_REDIS_PASSWORD"] = os.environ["KH_TEST_REDIS_PASSWORD"]
         stack.enter_context(example(engine, password, documents))
         if documents:
             from cryptography.fernet import Fernet
@@ -276,7 +277,6 @@ def main():
 
             env = {
                 **api_env,
-                "KH_TEST_REDIS_PASSWORD": os.environ["KH_TEST_REDIS_PASSWORD"],
                 "PYTHONPATH": os.pathsep.join(
                     [str(ROOT / "backend"), str(Path(httpx.__file__).resolve().parents[1])]
                 ),

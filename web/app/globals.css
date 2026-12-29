@@ -769,3 +769,57 @@ select {
   max-height: 60vh;
   overflow: auto;
 }
+
+.kb {
+  margin-block: 20px;
+  padding: 18px 22px;
+  background: white;
+  border: 1px solid #d9e6e2;
+  border-radius: 16px;
+  overflow-wrap: anywhere;
+}
+.kb summary {
+  cursor: pointer;
+  color: #175957;
+  font-weight: 600;
+  padding-block: 6px;
+}
+.kb form {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-block: 14px;
+}
+.kb input[type="checkbox"] {
+  display: inline-block;
+  vertical-align: middle;
+  width: 18px;
+  height: 18px;
+  margin: 8px;
+  accent-color: #175957;
+}
+.kb input[type="number"] {
+  width: 105px;
+}
+.kb pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: #f5f9f7;
+  padding: 12px;
+}
+.kb select {
+  max-width: 100%;
+}
+.kb h3,
+.kb article {
+  margin-top: 20px;
+  border-top: 1px solid #e1ede9;
+  padding-top: 14px;
+}
+.kb p {
+  margin-block: 12px;
+}
+.kb .primary {
+  margin-right: 12px;
+}

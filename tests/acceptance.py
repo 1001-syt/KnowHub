@@ -325,3 +325,36 @@ def test_multilingual(isolated_stack):
         ],
         check=True,
     )
+
+
+def test_research_web(isolated_stack, monkeypatch):
+    monkeypatch.setenv("KH_WEB_TEST", "231 ")
+    subprocess.run([sys.executable, "tests/phase2_web.py", "--documents"], check=True)
+
+
+def test_knowledge(isolated_stack, monkeypatch):
+    cases = [
+        "tests/test_knowledge.py",
+        "tests/test_phase4.py::test_40_pilot",
+        "tests/test_phase4.py::test_41_replace",
+        "tests/test_phase4.py::test_42_read",
+        "tests/test_phase6.py::test_59_history",
+        "tests/test_phase6.py::test_65_revoke",
+        "tests/test_phase6.py::test_65_open_stream",
+        "tests/test_source_agent.py::test_140_evidence",
+        "tests/test_source_agent.py::test_141_topic",
+        "tests/test_source_agent.py::test_193_login",
+        "tests/test_source_agent.py::test_201_injection",
+        "tests/test_source_release.py::test_130_definitions",
+        "tests/test_source_release.py::test_134_history",
+        "tests/test_source_release.py::test_135_invalidation",
+        "tests/source_study.py::test_178",
+        "tests/test_reading.py",
+        "tests/test_multilingual.py",
+        "tests/test_delivery.py",
+    ]
+    subprocess.run([sys.executable, "-m", "pytest", "-v", "--tb=short", *cases], check=True)
+    monkeypatch.setenv(
+        "KH_WEB_TEST", "231 |资料导入、版本、成员权限与安全阅读|74 历史|78 空状态|80 管理员"
+    )
+    subprocess.run([sys.executable, "tests/phase2_web.py", "--documents"], check=True)

@@ -1,4 +1,6 @@
 "use client";
+import Knowledge from "./knowledge";
+import Research from "./research";
 import Management from "./management";
 import { api } from "./client";
 import Published from "./published";
@@ -354,6 +356,11 @@ export default function Page() {
               key={"timeline" + selected.id + "-" + revision}
               pid={selected.id}
             />
+            <Knowledge
+              key={"knowledge" + selected.id}
+              pid={selected.id}
+              owner={selected.role === "owner"}
+            />
             <Published key={"published" + selected.id} pid={selected.id} />
             <Documents
               revision={revision}
@@ -366,6 +373,7 @@ export default function Page() {
         ) : (
           <>
             <h1>我的项目</h1>
+            <Research key={state.person.id} projects={state.projects} />
             {state.person.admin && (
               <Management sync={() => refresh()} me={state.person.id} />
             )}

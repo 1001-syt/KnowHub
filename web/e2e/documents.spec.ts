@@ -27,7 +27,7 @@ test("资料导入、版本、成员权限与安全阅读", async ({ page }) => 
     await page.getByRole("button", { name: "登录", exact: true }).click();
     await page.getByRole("button", { name: /资料演示/ }).click();
   };
-  await page.goto("http://127.0.0.1:13004");
+  await page.goto(process.env.KH_WEB_ORIGIN!);
   await login("editor");
   await expect(page.getByLabel("选择文件夹", { exact: true })).toBeEnabled();
   await page.getByLabel("选择文件夹", { exact: true }).setInputFiles(folder);

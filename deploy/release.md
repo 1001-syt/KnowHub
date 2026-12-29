@@ -26,7 +26,7 @@ pnpm --filter @knowhub/web build
 ## 发布材料
 
 - 以 release-files.sha256 对照本次代码、锁文件与部署文件。Python 3.13.18、uv 0.14.0、Node 24.24.0、pnpm 9.15.2、pi 1.10.0，应用以 KH_RELEASE 标记 knowhub-python、knowhub-web、knowhub-pi。Nginx 1.30.0-alpine、MySQL 8.4.13、Redis 7.4.12-alpine。现场构建后登记镜像 ID 与不可变摘要，保留前一版镜像、配置和数据库快照，禁止复用发布号。
-- Alembic p160，内部协议 v1，文档导览 guide-v1，源码导览 structure-v2。路径 NFC、区分大小写、UTF-8 Markdown、原文 SHA-256、按章节及千字符切块、MySQL ngram 2 且禁停用词。处理规则版本以 manifest 中 paths、markdown、split、indexing、evidence、prompt 的文件哈希为准。
+- Alembic p220，内部协议 v1，文档导览 guide-v1，源码导览 structure-v2。路径 NFC、区分大小写、UTF-8 Markdown、原文 SHA-256、按章节及千字符切块、MySQL ngram 2 且禁停用词。处理规则版本以 manifest 中 paths、markdown、split、indexing、evidence、prompt 的文件哈希为准。
 - 发布前确认原文卷可由 UID 10001 写入并支持硬链接，单独的费用目录由 UID 1000 写入。开发验收期间只能使用同一本 deepseek-costs.json，不可通过换空卷重置额度。先停用旧调用端，转移经核验的账本，确保锁文件与未结算预留已核对。
 - 在仓库外准备权限 0600 的环境文件。KH_RELEASE 为唯一发布标签，KH_LAN_IP 为内网地址，KH_DOMAIN 为证书域名（不含协议），KH_TLS_DIR 为含 fullchain.pem、privkey.pem 的绝对路径，KH_BUDGET_DIR 为费用目录绝对路径。KH_DB_PASSWORD、KH_ROOT_PASSWORD、KH_REDIS_PASSWORD 各用不同的高熵十六进制串。KH_SERVICE_KEY、KH_EXECUTION_KEY 各用独立 32 字节随机数编码为 64 位十六进制。KH_MODEL_MASTER_KEY 使用独立 Fernet 密钥。密钥由服务端生成保管，禁止放入构建目录或浏览器。
 - 本机用测试变量运行 Compose config -q，Git Bash 检查三个脚本语法。正式部署下列流程尚未在 Linux 运行。先按 recovery.md 停写备份，限制网关 443 仅供内网和公司 VPN，禁止暴露其他端口。在单机上设置 KH_ENV_FILE 为环境文件的绝对路径，从仓库根运行 `bash deploy/release.sh`。脚本锁定发布、构建、停业务、等待数据服务健康、一次性升级、检查版本并启动。首次空库用同一个环境文件运行 `docker compose --env-file "$KH_ENV_FILE" -f deploy/production.yaml exec api python -m app.bootstrap`，交互创建首位管理员。
@@ -52,7 +52,14 @@ pnpm --filter @knowhub/web build
 
 构建失败保留原服务。迁移非零退出不再开启业务。MySQL DDL 可能部分提交，不能只看版本号。保留故障目标与日志并关闭入口。若结构和规则与旧版完全兼容，切回上版代码、环境和对应镜像，禁止重新用新版覆盖旧标签。否则按 recovery.md 在空环境恢复同一时点数据库与原文，切回原应用密钥，撤销登录并复核成员，重建队列后再开放。禁止直接回退含业务数据的表或用 down -v 清卷。恢复点以后的写入须单独核对。
 
-tests/release_drill.py 在全新临时库从 p66 升到当前迁移头 p160，退到 p66，注入同名表导致迁移失败并验证启动脚本拦截，清除人为故障再升到当前迁移头 p160。仅回退空检查点表和空来源相关表，保留独立标记数据。这只验证迁移和启动控制，尚未演练实机镜像切换。
+tests/release_drill.py 在全新临时库从 p66 升到当时的迁移头 p160，退到 p66，注入同名表导致迁移失败并验证启动脚本拦截，清除人为故障再升到当时的迁移头 p160。仅回退空检查点表和空来源相关表，保留独立标记数据。这只验证迁移和启动控制，尚未演练实机镜像切换。
 
 
 阶段二十与二十一仍使用 p160。新解析缓存为 symbols-v4，静态关系版本 static-v1。按同一提交更新 API、Worker、pi、Web，旧快照再次导入并发布后才生成关系。查询仍受实时来源资格和外发策略约束。更换模型、导入自测源码或向外发送资料需另核授权范围。
+
+
+## 阶段二十四 · 版本知识与私人研究
+
+从 p160 升至 p220 后共有 42 张业务表。knowledge_entries 保存分类、生效状态、替代、关联、决策、经验、冲突记录、私人研究范围及答案。它包含原文片段及跨项目派生内容，数据库备份与导出须按所有依赖中最严格的权限保护。不要把单个项目的事件表切片交给项目成员。迁移前保留数据库与原文卷的同一恢复点。表非空时降级会中止。
+
+应用、Web 与两类 Worker 应使用同一版本。API 向 answers 队列发送 knowhub.research 任务编号，研究范围与结果从 MySQL 获取。生产 Compose 的 Python 公共配置已提供 KH_REDIS_URL。升级后先用隔离账号检查普通项目问答、项目知识入口和两个已授权项目的私人研究，再撤销一个来源复查历史及导出。本阶段的命令与待验事项见[联合验收记录](../tests/reports/phase-24.md)。

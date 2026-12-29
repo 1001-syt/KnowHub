@@ -1,5 +1,26 @@
 # KnowHub
 
+## 阶段二十四 · 项目知识与私人研究
+
+升级前备份数据库和私有文件卷。执行 `alembic upgrade head` 到 p220，重建 Web 与 pi，重启 API、answers 和 documents Worker。API 需要与 Worker 使用同一 Redis 队列。保留旧资料时，项目负责人可重复调用 `POST /api/projects/{pid}/knowledge/backfill`。无法确定的类型显示为待分类。降级保护会阻止直接丢弃已有知识记录。
+
+### 在项目中核对依据
+
+在项目页展开“项目知识与依据”。先选择资料版本，核对来源、版本号和原行，再登记类型、业务状态与生效日期。d 表示手工文档版本，f 表示已发布的来源文件版本。上传时间与业务日期分别保存。负责人可以确认替代、关联文档与代码、登记适用事实、审核经验或给出冲突结论。成员可读原文和提交候选经验。
+
+- 填写模块名或配置项，再问“当前方案”“历史方案”或“如何实现，为什么选型，何时上线”。这条站内查询走 `/knowledge/ask`，原有会话、普通搜索和导览继续使用各自的项目修订。
+- 决策依据每项单独一行，使用“问题、候选、决定、原因、日期”作为字段名，以中文冒号分隔字段和值。日期可省略，有值时用 YYYY-MM-DD。登记为已确认并设为生效后才参与选型回答。进度记录须登记为研发记录并生效，同一行需有模块、日期与状态。
+- 故障记录首行为“类型：故障复盘”或“类型：已解决工单”。后续逐行标注现象、原因、处理、条件。缺少现象时不生成候选。多份依据可向 `POST /api/projects/{pid}/knowledge/experiences` 提交 `{"refs":[{"key":"d1","first":1,"last":3},{"key":"f2","first":2,"last":3}]}`。编号以该项目实际目录为准。原依据更新后用新版本重新提取并审核。
+- 可比事实采用“环境 对象=值”的原文格式，如 `production login.timeout=30s`。先按原行登记事实，再以完整对象名核对分歧。原文中未明确记载的内容不会从文件名、依赖或上传日期推断。
+
+### 私人研究
+
+在“我的项目”打开“私人研究”，选择 2 至 10 个项目，输入模块名或问题。每个项目单独查找候选，引用号在项目内编号。经验只使用已批准且仍可读的版本。退出后清空所选范围。历史入口列出最近 20 次申请中本人仍能读取的已完成结果，失去依赖权限后合并结果整体隐藏。已导出的本地文件无法远程收回。
+
+默认站内处理。勾选模型辅助后，只在参与外发的每条原文和路径获准时，允许 pi 从各项目的候选片段中选择相关引用。含手工文档的候选留在站内。审核经验与历史消息不作为模型输入。模型返回的下标必须落在对应项目内，修复请求也重新核权，预算沿用现有账本。
+
+[阶段二十四验收记录、限制与复验命令](tests/reports/phase-24.md)
+
 ## 阶段二十三 · 多语言源码
 
 项目目录、ZIP、远端镜像按[同一规则](contracts/project-files.json)识别文件。项目说明、清单、部署文件名优先。手工上传继续只接受 Markdown。默认支持 Java、Python、JavaScript、TypeScript 和 TSX 的结构化定位。Java 支持类型、普通方法和构造器，尚不解析调用链。Go、C、C++、C#、Rust、PHP、Vue、HTML、CSS、SCSS、Kotlin 及脚本、Swift、Dart、Ruby、SQL、Shell、PowerShell 提供全文检索和原始行引用。文本命中可能来自字符串或注释。
@@ -10,7 +31,7 @@
 
 [阶段二十三报告与复验方式](tests/reports/phase-23.md)
 
-当前迁移为 p160。见[阶段十九实测](tests/reports/phase-19.md)、[阶段十八实测](tests/reports/phase-18.md)、[阶段十六与十七实测](tests/reports/phase-16-17.md)、[阶段十五实测](tests/reports/phase-15.md)、[阶段十四实测](tests/reports/phase-14.md)、[阶段十三实测](tests/reports/phase-13.md)、[阶段十二实测](tests/reports/phase-12.md)、[阶段十一实测](tests/reports/phase-11.md)、[部署与回退](deploy/release.md)和[备份与恢复](deploy/recovery.md)。首版 p67 的[交付记录](tests/reports/phase-9.md)及下文各阶段笔记保留当时的环境信息。
+截至阶段二十三迁移为 p160。见[阶段十九实测](tests/reports/phase-19.md)、[阶段十八实测](tests/reports/phase-18.md)、[阶段十六与十七实测](tests/reports/phase-16-17.md)、[阶段十五实测](tests/reports/phase-15.md)、[阶段十四实测](tests/reports/phase-14.md)、[阶段十三实测](tests/reports/phase-13.md)、[阶段十二实测](tests/reports/phase-12.md)、[阶段十一实测](tests/reports/phase-11.md)、[部署与回退](deploy/release.md)和[备份与恢复](deploy/recovery.md)。首版 p67 的[交付记录](tests/reports/phase-9.md)及下文各阶段笔记保留当时的环境信息。
 
 ## 阶段二十二 · 源码证据
 

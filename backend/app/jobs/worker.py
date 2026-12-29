@@ -145,3 +145,10 @@ def fetch_repository(sid):
     from app.jobs.repository_schedule import fetch
 
     fetch(sessions(), sid)
+
+
+@app.task(name="knowhub.research", ignore_result=True)
+def research(tid):
+    from app.jobs.research import execute
+
+    execute(sessions(), tid)
