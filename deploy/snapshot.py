@@ -161,7 +161,7 @@ def rebuild(s):
             if row.indexed_rows != expected:
                 raise ValueError("index count changed")
             total += expected
-        checked(s, request.id)
+        checked(s, request.id, restoring=True)
     return total
 
 

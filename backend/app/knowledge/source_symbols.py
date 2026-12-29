@@ -45,6 +45,10 @@ def extract(source, root, language):
             **source.span(0, len(source.data)),
         )
     ]
+    if language == "java":
+        from app.knowledge.java_symbols import extract_java
+
+        return extract_java(source, root, symbols)
     aliases = export_aliases(root) if language != "python" else {}
     imports = component_imports(root) if language == "tsx" else {}
     from collections import defaultdict

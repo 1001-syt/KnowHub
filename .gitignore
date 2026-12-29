@@ -18,3 +18,5 @@ playwright-report/
 next-env.d.ts
 
 web/.next-documents/
+
+web/.next-multilingual/

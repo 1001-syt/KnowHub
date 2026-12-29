@@ -1,12 +1,20 @@
 import { useState, type FormEvent } from "react";
 import { api } from "./client";
+import { Capabilities, type FileCapabilities } from "./capabilities";
+import { fileLabels } from "./project-files";
 type Preview = {
   id: string;
   token: string;
   sha: string;
   development?: { count: number; excluded: number };
   missing: string[];
-  items: { path: string; change: string; reason: string | null }[];
+  items: {
+    category: string;
+    capabilities: FileCapabilities;
+    path: string;
+    change: string;
+    reason: string | null;
+  }[];
 };
 const statuses: Record<string, string> = {
   ready: "可同步",
@@ -202,7 +210,9 @@ export default function Repository({
                     <summary>核对文件变化</summary>
                     {preview.items.map((i) => (
                       <p key={i.path}>
-                        {i.path} · {labels[i.change]}{" "}
+                        {i.path} · {fileLabels[i.category]} ·{" "}
+                        <Capabilities value={i.capabilities} /> ·{" "}
+                        {labels[i.change]}{" "}
                         {i.reason && (labels[i.reason] || i.reason)}
                       </p>
                     ))}

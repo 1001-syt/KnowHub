@@ -11,6 +11,7 @@ export function classify(path: string): string {
 }
 
 export const fileLabels: Record<string, string> = {
+  ...policy.textLanguages,
   python: "Python",
   javascript: "JavaScript",
   typescript: "TypeScript",
@@ -21,6 +22,7 @@ export const fileLabels: Record<string, string> = {
   unsupported: "不支持",
 };
 
+const generatedName = new RegExp(policy.generatedName);
 const privateName = new RegExp(policy.privateName);
 export type LocalEntry = {
   path: string;
@@ -52,9 +54,11 @@ export function selectFiles(files: File[]): LocalEntry[] {
       : parts.some((d) => policy.privateDirs.includes(d)) ||
           privateName.test(name)
         ? "private"
-        : category === "unsupported"
-          ? "unsupported"
-          : undefined;
+        : generatedName.test(name)
+          ? "generated"
+          : category === "unsupported"
+            ? "unsupported"
+            : undefined;
     return {
       path,
       size: file.size,
@@ -78,6 +82,7 @@ export const reasonLabels: Record<string, string> = {
   password: "疑似口令，已隔离",
   private_key: "疑似私钥，已隔离",
   token: "疑似密钥或令牌，已隔离",
+  generated: "已排除生成文件",
   ignored: "排除目录",
   private: "私密文件",
   invalid_utf8: "无法按 UTF-8 解码，已排除",

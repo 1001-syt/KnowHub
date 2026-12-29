@@ -25,6 +25,8 @@ ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "web"
 DOCUMENTS = "--documents" in sys.argv
 API_PORT, WEB_PORT = (18004, 13004) if DOCUMENTS else (8000, 13000)
+if DOCUMENTS and os.getenv("KH_ALT_WEB_TEST") == "1":
+    API_PORT, WEB_PORT = 18023, 13023
 WEB_URL = f"http://127.0.0.1:{WEB_PORT}"
 ORIGIN = WEB_URL
 if os.getenv("KH_NGINX") and DOCUMENTS:
@@ -196,6 +198,7 @@ def main():
             "APPDATA",
             "PLAYWRIGHT_BROWSERS_PATH",
             "NEXT_TELEMETRY_DISABLED",
+            "KH_ALT_WEB_TEST",
             "PYTHONUTF8",
         }
     }

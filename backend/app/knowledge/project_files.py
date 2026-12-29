@@ -13,6 +13,9 @@ RULES = json.loads(
 )
 
 
+TEXT_LANGUAGES = frozenset(RULES["textLanguages"])
+
+
 def classify(path: str, data: bytes = b"") -> str:
     if b"\x00" in data:
         return "unsupported"
@@ -20,6 +23,11 @@ def classify(path: str, data: bytes = b"") -> str:
         data.decode("utf-8-sig")
     except UnicodeDecodeError:
         return "unsupported"
+    return classify_name(path)
+
+
+def classify_name(path: str) -> str:
+    """Named project metadata wins over its suffix in every intake path."""
     name = path.rsplit("/", 1)[-1].lower()
     for category, names in RULES["names"].items():
         if name in names:
@@ -31,6 +39,7 @@ def classify(path: str, data: bytes = b"") -> str:
     )
 
 
+GENERATED_NAME = re.compile(RULES["generatedName"])
 PRIVATE_NAME = re.compile(RULES["privateName"])
 
 
@@ -40,6 +49,8 @@ def exclusion(path: str) -> str | None:
         return "ignored"
     if any(part in RULES["privateDirs"] for part in dirs) or PRIVATE_NAME.search(name):
         return "private"
+    if GENERATED_NAME.search(name):
+        return "generated"
     return None
 
 

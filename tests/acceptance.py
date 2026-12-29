@@ -298,3 +298,30 @@ def test_reading(isolated_stack):
         "tests/test_relations.py",
     ]
     subprocess.run([sys.executable, "-m", "pytest", *cases, "-q", "--tb=short"], check=True)
+
+
+def test_multilingual(isolated_stack):
+    """Built alternate web bundle and pi runtime, isolated services and worker."""
+    subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "pytest",
+            "-q",
+            "-s",
+            "--tb=short",
+            "tests/test_multilingual.py",
+            "tests/test_multilingual_stack.py",
+            "tests/test_source_cache.py",
+            "tests/test_source_release.py",
+            "tests/test_graph.py",
+            "tests/test_relations.py",
+            "tests/test_reading.py",
+            "tests/test_source_agent.py::test_200_terms",
+            "tests/test_source_analysis.py",
+            "tests/test_project_files.py",
+            "tests/test_protocol.py",
+            "tests/test_delivery.py",
+        ],
+        check=True,
+    )

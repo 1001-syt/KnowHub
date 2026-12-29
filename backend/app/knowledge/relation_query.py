@@ -54,11 +54,16 @@ def locations(graph, kind, q):
                 yield path, e["line"], "待核实 · " + name
 
 
-def query(s, pid, uid, kind, q, limit=100):
+def query(s, pid, uid, kind, q, limit=100, *, version_id=None):
     rows = []
     for rid, source in visible(s, pid, uid).items():
         seal = s.get(SourceRequest, rid).seal
-        for path, line, label in locations(seal.get("relations", {}), kind, q):
+        graph = seal.get("relations", {})
+        if version_id is not None:
+            graph = {
+                p: edges for p, edges in graph.items() if seal["versions"].get(p) == version_id
+            }
+        for path, line, label in locations(graph, kind, q):
             rows.append(
                 dict(
                     **source,

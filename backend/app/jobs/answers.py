@@ -68,6 +68,12 @@ def run(job, aid):
         if stack is not None:
             publish(s, ctx, reg, "[]", stack)
             return PUBLISHED
+        from app.knowledge.source_intent import text_locations
+
+        locations = text_locations(s, job, q.text, reg)
+        if locations:
+            publish(s, ctx, reg, "[]", locations)
+            return PUBLISHED
         policies = permissions(s, job)
         if policies is None:
             publish(s, ctx, reg, local(s, job, q.text, reg))

@@ -101,6 +101,7 @@ class SourceTools:
         locator = uuid4().hex
         self.locations[locator] = hit
         return {
+            **({"basis": "text"} if hit.get("kind") == "text" else {}),
             "locator": locator,
             "span": self.span(hit),
             "path": hit["path"],
@@ -120,6 +121,7 @@ class SourceTools:
             def proposed(start, end, text):
                 return {
                     "span": self.span(hit, (*identity(hit), start, end)),
+                    **({"basis": "text"} if hit.get("kind") == "text" else {}),
                     "locator": locator,
                     "path": hit["path"],
                     "symbol": hit["symbol"],

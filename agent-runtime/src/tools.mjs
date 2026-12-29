@@ -52,7 +52,7 @@ export function tools(callback, source = false) {
           ),
           tool(
             "search_source",
-            "Search published source. Cite only id. Read missing conditions and returns using locator and span.unread.",
+            "Search published source. basis=text indicates lexical matches only, never proof of a definition or caller. Cite only id. Read missing conditions and returns using locator and span.unread.",
             { query: { type: "string", minLength: 1, maxLength: 256 } },
           ),
           tool(

@@ -239,7 +239,7 @@ class Provider:
             FILE_BYTES,
             FILE_COUNT,
             TOTAL_BYTES,
-            classify,
+            classify_name,
             exclusion,
             project_paths,
         )
@@ -275,7 +275,7 @@ class Provider:
         for path in project_paths(sorted(files)):
             mode, sha = files[path]
             reason = {"120000": "symlink", "160000": "submodule"}.get(mode) or exclusion(path)
-            if not reason and classify(path) == "unsupported":
+            if not reason and classify_name(path) == "unsupported":
                 reason = "unsupported"
             if not reason:
                 data = (
@@ -294,7 +294,7 @@ class Provider:
                     "reason": reason,
                     "size": 0,
                     "digest": None,
-                    "category": classify(path),
+                    "category": classify_name(path),
                 }
             else:
                 row = stage_file(store, cleanup, path, data)

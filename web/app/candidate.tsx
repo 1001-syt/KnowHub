@@ -1,3 +1,4 @@
+import { Capabilities, type FileCapabilities } from "./capabilities";
 import { useEffect, useEffectEvent, useState } from "react";
 import Technology, { type Stack } from "./technology";
 import { fileLabels } from "./project-files";
@@ -28,9 +29,12 @@ export type Tree = {
         path: string;
         type: "file";
         category: string;
+        capabilities: FileCapabilities;
         version_id: number;
         moved_from: string | null;
         analysis?: {
+          status: string;
+          oversize?: number[];
           reused: boolean;
           definitions: number;
           chunks: number;
@@ -61,10 +65,12 @@ export function CandidateTree({
   tree,
   total,
   published,
+  choose,
 }: {
   tree: Tree;
   total: number;
   published?: boolean;
+  choose?: (version: number) => void;
 }) {
   const [limit, setLimit] = useState(100);
 
@@ -91,34 +97,64 @@ export function CandidateTree({
               <>
                 <span className="min-w-0 break-all">{entry.path}</span>
                 <strong>{fileLabels[entry.category] ?? entry.category}</strong>
+                <Capabilities value={entry.capabilities} />
                 <small>版本 #{entry.version_id}</small>
-                {entry.analysis && (
+                {choose && entry.capabilities.lines && (
+                  <button
+                    className="quiet"
+                    onClick={() => choose(entry.version_id)}
+                  >
+                    在此文件查找
+                  </button>
+                )}
+                {entry.analysis?.status === "text" ? (
                   <small className="w-full">
-                    {published
-                      ? "静态解析"
-                      : entry.analysis.reused
-                        ? "复用解析"
-                        : "本次解析"}{" "}
-                    · {entry.analysis.definitions} 个定义 ·{" "}
-                    {entry.analysis.chunks} 个片段
-                    {entry.category === "tsx" && (
-                      <> · {entry.analysis.uses} 处组件使用</>
-                    )}
-                    {entry.analysis.first_error && (
-                      <strong className="block">
-                        部分解析 · 第 {entry.analysis.first_error.first}
-                        {entry.analysis.first_error.last !==
-                          entry.analysis.first_error.first && (
-                          <>–{entry.analysis.first_error.last}</>
-                        )}{" "}
-                        行
-                        {entry.analysis.errors > 1 && (
-                          <> 等 {entry.analysis.errors} 处</>
-                        )}
-                        未能解析
+                    仅文本 · {entry.analysis.chunks} 个可读片段 ·
+                    不提供定义和调用分析
+                    {entry.analysis.reused && " · 已复用"}
+                    {!!entry.analysis.oversize?.length && (
+                      <strong>
+                        {" "}
+                        · 第 {entry.analysis.oversize.join("、")} 行超过 16
+                        KiB，无法检索或引用
                       </strong>
                     )}
+                    {!entry.analysis.chunks &&
+                      !entry.analysis.oversize?.length &&
+                      " · 空文件"}
                   </small>
+                ) : (
+                  entry.analysis && (
+                    <small className="w-full">
+                      {published
+                        ? "静态解析"
+                        : entry.analysis.reused
+                          ? "复用解析"
+                          : "本次解析"}{" "}
+                      · {entry.analysis.definitions} 个定义 ·{" "}
+                      {entry.analysis.chunks} 个片段
+                      {entry.category === "java" && (
+                        <> · 已定位声明，暂不分析调用关系</>
+                      )}
+                      {entry.category === "tsx" && (
+                        <> · {entry.analysis.uses} 处组件使用</>
+                      )}
+                      {entry.analysis.first_error && (
+                        <strong className="block">
+                          部分解析 · 第 {entry.analysis.first_error.first}
+                          {entry.analysis.first_error.last !==
+                            entry.analysis.first_error.first && (
+                            <>–{entry.analysis.first_error.last}</>
+                          )}{" "}
+                          行
+                          {entry.analysis.errors > 1 && (
+                            <> 等 {entry.analysis.errors} 处</>
+                          )}
+                          未能解析
+                        </strong>
+                      )}
+                    </small>
+                  )
                 )}
                 {entry.moved_from && (
                   <small className="w-full break-all">

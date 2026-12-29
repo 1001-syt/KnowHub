@@ -39,11 +39,17 @@ async def definitions(
 
 
 @router.get("/search")
-async def search(pid: int, user: Ready, s: Session, q: str = Query(min_length=1, max_length=256)):
+async def search(
+    pid: int,
+    user: Ready,
+    s: Session,
+    q: str = Query(min_length=1, max_length=256),
+    version_id: int | None = None,
+):
     from app.knowledge.source_search import search as rank
 
     await authorize(s, pid, user.id, "content")
-    return await s.run_sync(rank, pid, user.id, q)
+    return await s.run_sync(rank, pid, user.id, q, version_id=version_id)
 
 
 class Lines(BaseModel):
@@ -82,8 +88,9 @@ async def relations(
     s: Session,
     kind: Literal["import", "reference", "call", "route", "model", "uncertain"],
     q: str = Query("", max_length=256),
+    version_id: int | None = None,
 ):
     from app.knowledge.relation_query import query
 
     await authorize(s, pid, user.id, "content")
-    return await s.run_sync(query, pid, user.id, kind, q)
+    return await s.run_sync(query, pid, user.id, kind, q, version_id=version_id)

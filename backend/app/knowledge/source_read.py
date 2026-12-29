@@ -19,6 +19,8 @@ def excerpt(version, first, last):
     if type(first) is not int or type(last) is not int or not 1 <= last - first + 1 <= MAX_LINES:
         raise ValueError("range")
     source = SourceText(read_version(version))
+    if not source.data:
+        raise ValueError("empty original")
     if version.category == "deployment" and any(
         f["ecosystem"] == "compose" for f in version.facts or ()
     ):

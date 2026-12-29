@@ -126,6 +126,7 @@ class HitSpan(Strict):
 
 
 class LocationRow(DirectoryRow):
+    basis: Literal["text"] | None = None
     span: HitSpan | None = None
     locator: Id
     first: Line

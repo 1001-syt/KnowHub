@@ -81,6 +81,7 @@ function validSpan(v: {
   return true;
 }
 const location = {
+  basis: z.literal("text").nullish(),
   span: span.optional(),
   path: text,
   locator: id,

@@ -162,7 +162,7 @@ def build(s, rid, base=None):
             select(SourceAnalysis.id, SourceAnalysis.result).where(SourceAnalysis.id.in_(ids))
         ).all()
     )
-    analyses = {path: parsed[aid] for path, aid in rows}
+    analyses = {path: parsed[aid] for path, aid in rows if parsed[aid].get("language") != "java"}
     if base:
         old = s.get(SourceRequest, base["ref"]).seal or {}
         if old.get("relation_version") == VERSION:

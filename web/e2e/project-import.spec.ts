@@ -915,3 +915,76 @@ test("181 自测副本导入、阅读登录实现与历史回看", async ({ page
   await expect(dialog).toContainText("文件已有更新");
   await expect(dialog.locator("mark")).toContainText("async def login");
 });
+
+test("214 逐文件限定能力、纯文本阅读与撤权", async ({ page, browser }) => {
+  test.setTimeout(90000);
+  await enter(page);
+  const dir = test.info().outputPath("mixed");
+  await mkdir(dir, { recursive: true });
+  await writeFile(
+    join(dir, "View.vue"),
+    "<template>safe</template>\n<script>window.injected=1</script>",
+  );
+  await writeFile(join(dir, "unit.py"), "def ok(): pass\ndef broken(");
+  await writeFile(join(dir, "client.py"), "import unit");
+  await page.getByRole("button", { name: "源码来源" }).click();
+  await page.getByLabel("来源名称").fill("多语言214");
+  const created = page.waitForResponse(
+    (r) => r.request().method() === "POST" && r.url().endsWith("/sources"),
+  );
+  await page.getByRole("button", { name: "添加来源" }).click();
+  const sid = (await (await created).json()).id;
+  const panel = page.getByRole("region", { name: "导入项目" });
+  await panel.getByLabel("选择项目目录").setInputFiles(dir);
+  await panel.getByLabel("导入来源").selectOption(String(sid));
+  await panel.getByRole("button", { name: "上传暂存" }).click();
+  await expect(panel.getByLabel("暂存清单")).toContainText("文本索引");
+  await panel.getByRole("checkbox", { name: /整套替换/ }).check();
+  await panel.getByRole("button", { name: "确认替换范围" }).click();
+  await panel
+    .getByRole("button", { name: "发布快照" })
+    .click({ timeout: 35000 });
+  const view = page.getByRole("region", { name: "已发布项目" });
+  await view.getByText("项目目录 · 3 个文件").click({ timeout: 15000 });
+  const list = view.getByLabel("项目路径").filter({ hasText: "View.vue" });
+  const vue = list.getByRole("listitem").filter({ hasText: "View.vue" });
+  await expect(vue).toContainText("仅文本");
+  await expect(list).toContainText("部分解析 · 第 2 行");
+  await expect(list).toContainText("关系分析");
+  await vue.getByRole("button", { name: "在此文件查找" }).click();
+  await expect(view.getByLabel("精确定位")).toHaveCount(0);
+  await expect(view.getByLabel("查询关系")).toHaveCount(0);
+  await view.getByLabel("搜索源码").fill("safe");
+  await view.getByRole("button", { name: "查找源码" }).click();
+  await view
+    .getByRole("button", { name: /View.vue.*第/ })
+    .first()
+    .click();
+  await expect(view.getByLabel("源码原文")).toContainText("<script>");
+  await expect(view.locator("pre script")).toHaveCount(0);
+  await list
+    .getByRole("listitem")
+    .filter({ hasText: "unit.py" })
+    .getByRole("button")
+    .click();
+  await expect(view.getByLabel("精确定位")).toBeVisible();
+  await list
+    .getByRole("listitem")
+    .filter({ hasText: "client.py" })
+    .getByRole("button")
+    .click();
+  await expect(view.getByLabel("查询关系").locator("option")).toHaveCount(2);
+  const other = await browser.newPage();
+  await other.goto(process.env.KH_WEB_ORIGIN!);
+  await other.getByLabel("账号", { exact: true }).fill("reader");
+  await other
+    .getByLabel("密码", { exact: true })
+    .fill(process.env.KH_DEMO_PASSWORD!);
+  await other.getByRole("button", { name: "登录", exact: true }).click();
+  await other.getByRole("button", { name: /资料演示/ }).click();
+  await expect(other.getByText("新人导览", { exact: true })).toBeVisible();
+  await expect(
+    other.getByText(/View.vue|部分解析|多语言214|项目目录 · 3 个文件/),
+  ).toHaveCount(0);
+  await other.close();
+});

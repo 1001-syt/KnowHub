@@ -10,6 +10,7 @@ from app.db.models import Audit, Source, SourceRequest, SourceStage
 from app.domain.access import require_owner
 from app.jobs.lifecycle import submit
 from app.jobs.stage_cleanup import collect
+from app.knowledge.capabilities import capabilities
 from app.knowledge.confirmation import verify
 from app.knowledge.project_diff import review
 from app.knowledge.project_files import FILE_COUNT, TOTAL_BYTES
@@ -36,7 +37,13 @@ def view(stage):
         **{field: stage.review[field] for field in ("token", "missing", "complete")},
         "id": stage.id,
         "state": stage.state,
-        "items": [{k: v for k, v in i.items() if k != "key"} for i in stage.items],
+        "items": [
+            dict(
+                {k: v for k, v in i.items() if k != "key"},
+                capabilities=capabilities(i["category"], excluded=bool(i["reason"])),
+            )
+            for i in stage.items
+        ],
     }
 
 
@@ -251,6 +258,32 @@ async def publish(pid: int, sid: int, bid: str, user: Ready, s: Session):
         raise HTTPException(404)
     try:
         result = await s.run_sync(release, source, stage)
+        await s.commit()
+        return result
+    except (ValueError, OSError):
+        await s.rollback()
+        raise HTTPException(409) from None
+
+
+class RestoreText(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    current: str = Field(pattern="^[a-f0-9]{32}$")
+    target: str = Field(pattern="^[a-f0-9]{32}$")
+
+
+@router.post("/restore-text")
+async def restore(pid: int, sid: int, body: RestoreText, user: Ready, s: Session):
+    from app.domain.repository_access import access
+    from app.knowledge.source_release import restore_text
+
+    source = await managed_source(s, pid, sid, user.id)
+    if (
+        source.kind in ("github", "gitlab")
+        and await s.run_sync(access, source, user.id) != "verified"
+    ):
+        raise HTTPException(404)
+    try:
+        result = await s.run_sync(restore_text, source, user.id, body.current, body.target)
         await s.commit()
         return result
     except (ValueError, OSError):

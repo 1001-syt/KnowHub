@@ -133,7 +133,7 @@ def store_next(s, rid):
         item = next(i for i in stage.items if i["path"] == row.path)
         version = archive(s, stage, item, (stage.remote or {}).get("sha"))
         row.version_id = version.id
-    attach(s, row, version)
+    attach(s, row, version, source.comparison)
     if not row.parser_error and not source_index.reuse(s, row, source.comparison):
         source_index.index_file(s, row, version)
     s.flush()

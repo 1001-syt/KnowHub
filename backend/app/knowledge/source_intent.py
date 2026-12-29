@@ -122,3 +122,60 @@ def resolve(s, job, data, previous):
         hit = hits[0]
         data.update(topic=hit["symbol"], module=hit["path"])
         return hit
+
+
+def text_locations(s, job, q, reg):
+    """Make lexical matches explicit even when external inference is disabled."""
+    if not re.search(
+        r"调用链|调用方|谁调用|定义|归属|唯一实现|在哪实现|调用路径|callers?|call chain|definition",
+        q,
+        re.IGNORECASE,
+    ):
+        return
+    from app.db.models import FileVersion
+    from app.knowledge.relation_query import query
+    from app.knowledge.source_query import definitions
+    from app.knowledge.source_text import SourceText
+    from app.knowledge.source_versions import read_version
+
+    for name in re.findall(r"[a-zA-Z_$][a-zA-Z_$0-9]*", q)[:8]:
+        pid, uid = job.project_id, job.user_id
+        refs = []
+        for hit in search(s, pid, uid, name)["hits"]:
+            if hit["kind"] != "text":
+                continue
+            source = SourceText(read_version(s.get(FileVersion, hit["version_id"])))
+            for n in range(hit["first"], hit["last"] + 1):
+                if name.casefold() in source.lines(n, n).casefold():
+                    refs.append(
+                        reg.offer_source(s, hit["snapshot_id"], hit["version_id"], n, n)["id"]
+                    )
+                    if len(refs) == 12:
+                        break
+            if len(refs) == 12:
+                break
+        if not refs:
+            continue
+        result = [
+            {
+                "text": "以下仅为文本命中，可能包括注释或字符串，无法据此确认唯一实现或调用方。",
+                "refs": refs,
+            }
+        ]
+        for label, hits in [
+            ("静态解析定位到的定义", definitions(s, pid, uid, name)),
+            ("静态分析记录的调用位置", query(s, pid, uid, "call", name)),
+        ]:
+            keys = []
+            for h in hits[:12]:
+                try:
+                    keys.append(
+                        reg.offer_source(
+                            s, h["snapshot_id"], h["version_id"], h["first"], h["first"]
+                        )["id"]
+                    )
+                except ValueError:
+                    continue
+            if keys:
+                result.append({"text": label + "。", "refs": keys})
+        return result

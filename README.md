@@ -1,5 +1,15 @@
 # KnowHub
 
+## 阶段二十三 · 多语言源码
+
+项目目录、ZIP、远端镜像按[同一规则](contracts/project-files.json)识别文件。项目说明、清单、部署文件名优先。手工上传继续只接受 Markdown。默认支持 Java、Python、JavaScript、TypeScript 和 TSX 的结构化定位。Java 支持类型、普通方法和构造器，尚不解析调用链。Go、C、C++、C#、Rust、PHP、Vue、HTML、CSS、SCSS、Kotlin 及脚本、Swift、Dart、Ruby、SQL、Shell、PowerShell 提供全文检索和原始行引用。文本命中可能来自字符串或注释。
+
+在已发布目录选择“在此文件查找”，按当前文件实际能力使用精确定位或关系查询。文本片段不超过 60 行或 16 KiB。空文件和超限单行不提供正文引用。单文件 2 MiB，每次最多 1,000 件、合计 32 MiB。源码默认不外发，仅授权路径时也保留整轮站内查询。
+
+**升级与恢复**　部署时先同步锁定的 Python 依赖、构建 pi 和 Web。API 与 documents Worker 使用相同配置。需要先保留 Java 文本基线时，两者启动前均设置 `KH_JAVA_INDEX=text`，导入发布并记录快照编号。恢复默认配置后重启两者，重新导入相同目录，核对候选中的定义与局部诊断后发布。解析失败不会自动切换模式。负责人可携带会话和 CSRF 令牌向 `POST /api/projects/{pid}/sources/{sid}/stages/restore-text` 提交 `{"current":"当前快照编号","target":"原文本快照编号"}`。仅可恢复同来源、同版本集合和相同远端记录的已发布文本索引，返回新修订。未保留文本基线时需显式切换模式、重新导入和发布。
+
+[阶段二十三报告与复验方式](tests/reports/phase-23.md)
+
 当前迁移为 p160。见[阶段十九实测](tests/reports/phase-19.md)、[阶段十八实测](tests/reports/phase-18.md)、[阶段十六与十七实测](tests/reports/phase-16-17.md)、[阶段十五实测](tests/reports/phase-15.md)、[阶段十四实测](tests/reports/phase-14.md)、[阶段十三实测](tests/reports/phase-13.md)、[阶段十二实测](tests/reports/phase-12.md)、[阶段十一实测](tests/reports/phase-11.md)、[部署与回退](deploy/release.md)和[备份与恢复](deploy/recovery.md)。首版 p67 的[交付记录](tests/reports/phase-9.md)及下文各阶段笔记保留当时的环境信息。
 
 ## 阶段二十二 · 源码证据

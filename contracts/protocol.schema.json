@@ -323,6 +323,19 @@
           "title": "Path",
           "type": "string"
         },
+        "basis": {
+          "anyOf": [
+            {
+              "const": "text",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Basis"
+        },
         "span": {
           "anyOf": [
             {
@@ -449,6 +462,19 @@
           "minLength": 1,
           "title": "Path",
           "type": "string"
+        },
+        "basis": {
+          "anyOf": [
+            {
+              "const": "text",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Basis"
         },
         "span": {
           "anyOf": [

@@ -2,15 +2,44 @@
 
 from app.db.models import SnapshotFile, SourceAnalysis, SourceRequest, SourceStage
 from app.knowledge import source_chunks, source_parser
+from app.knowledge.project_files import TEXT_LANGUAGES
 from app.knowledge.source_versions import read_version
 from sqlalchemy import select
 
 EXTRACTOR = "symbols-v4"
 
 
-def attach(s, row, version):
+def attach(s, row, version, base=None):
     lang = version.category
-    if lang not in source_parser.LANGUAGES:
+    if not source_parser.structured(lang):
+        if lang in TEXT_LANGUAGES:
+            from app.knowledge import text_chunks
+
+            if base:
+                prior = s.get(SnapshotFile, (base["ref"], row.path))
+                old = (prior.analysis or {}) if prior else {}
+                if (
+                    prior
+                    and prior.version_id == version.id
+                    and not prior.analysis_id
+                    and old.get("rule") == text_chunks.RULE
+                    and old.get("language") == lang
+                    and old.get("status") == "text"
+                ):
+                    row.analysis = dict(old, reused=True)
+                    return
+            parts = list(text_chunks.split(read_version(version)))
+            row.analysis = {
+                "status": "text",
+                "rule": text_chunks.RULE,
+                "language": lang,
+                "reused": False,
+                "parts": parts,
+                "chunks": sum(not x["oversize"] for x in parts),
+                "oversize": [x["first"] for x in parts if x["oversize"]],
+            }
+        elif lang not in {"document", "dependency", "deployment"}:
+            row.parser_error = "unsupported"
         return
     key = {
         "source_id": version.source_id,

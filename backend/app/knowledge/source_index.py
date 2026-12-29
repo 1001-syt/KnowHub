@@ -35,7 +35,14 @@ def index_file(s, row, version):
         )
         count += 1
 
-    if version.category == "deployment" and any(
+    if (row.analysis or {}).get("status") == "text":
+        for part in row.analysis["parts"]:
+            if not part["oversize"]:
+                hit("text", part, body=data[part["start"] : part["end"]].decode())
+        if not count:
+            # A file with no readable lines remains visible in the directory only.
+            hit("unreadable", {"first": 1, "last": 1})
+    elif version.category == "deployment" and any(
         f["ecosystem"] == "compose" for f in version.facts or ()
     ):
         from app.knowledge.compose_services import public_lines
@@ -84,10 +91,18 @@ def index_file(s, row, version):
 
 def reuse(s, row, base):
     """Copy immutable hits only for the same path, version and parse result."""
-    from app.db.models import SnapshotFile
+    from app.db.models import SnapshotFile, SourceRequest
     from sqlalchemy import insert, literal, select
 
-    if not base or not row.analysis_id:
+    if not base:
+        return False
+    metadata = row.analysis is None
+    if (
+        metadata
+        and (s.get(SourceRequest, base["ref"]).seal or {}).get("metadata_version") != "metadata-v1"
+    ):
+        return False
+    if not metadata and not (row.analysis_id or row.analysis.get("reused")):
         return False
     older = s.get(SnapshotFile, (base["ref"], row.path))
     if not older or (older.version_id, older.analysis_id) != (row.version_id, row.analysis_id):
@@ -110,4 +125,6 @@ def reuse(s, row, base):
     if count != older.indexed_rows or not count:
         raise ValueError("incomplete previous index")
     row.indexed_rows = count
+    if metadata:
+        row.analysis = {"status": "metadata", "reused": True}
     return True

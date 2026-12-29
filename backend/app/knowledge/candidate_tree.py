@@ -2,7 +2,9 @@
 
 from collections import Counter
 
-from app.db.models import SnapshotFile
+from app.db.models import SnapshotFile, SourceRequest
+from app.knowledge.capabilities import capabilities
+from app.knowledge.project_files import TEXT_LANGUAGES
 from app.knowledge.snapshots import manifest
 from app.knowledge.source_parser import LANGUAGES
 from sqlalchemy import select
@@ -19,7 +21,7 @@ def tree(files, moved):
                 entries.append({"type": "directory", "path": folder})
                 seen.add(folder)
         v = files[path]
-        if v.category in LANGUAGES:
+        if v.category in LANGUAGES | TEXT_LANGUAGES:
             languages[v.category] += 1
             categories["source"] += 1
         else:
@@ -54,7 +56,14 @@ def describe(s, rid, path=None):
             select(SnapshotFile.path, SnapshotFile.analysis).where(SnapshotFile.request_id == rid)
         ).all()
     )
+    graph = (s.get(SourceRequest, rid).seal or {}).get("relations", {})
     for entry in listing["entries"]:
-        if entry["type"] == "file" and summaries.get(entry["path"]):
-            entry["analysis"] = summaries[entry["path"]]
+        if entry["type"] != "file":
+            continue
+        key = entry["path"]
+        entry["capabilities"] = capabilities(
+            entry["category"], summaries.get(key), graph.get(key, ())
+        )
+        if summaries.get(key) and summaries[key].get("status") != "metadata":
+            entry["analysis"] = {k: v for k, v in summaries[key].items() if k != "parts"}
     return {"tree": listing, "stack": stack_evidence(s, rid, selected)}

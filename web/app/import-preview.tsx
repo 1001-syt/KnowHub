@@ -1,3 +1,4 @@
+import { Capabilities, type FileCapabilities } from "./capabilities";
 import { fileLabels, reasonLabels, type LocalEntry } from "./project-files";
 
 const changeLabels = {
@@ -11,6 +12,7 @@ const changeLabels = {
 type StagedFile = {
   path: string;
   category: string;
+  capabilities: FileCapabilities;
   size: number | null;
   digest: string | null;
   line?: number;
@@ -76,6 +78,12 @@ export default function ImportPreview({
               )}
               {f.reason && f.line != null && <> · 第 {f.line} 行</>}
             </strong>
+            {!f.reason && (
+              <>
+                预计 <Capabilities value={f.capabilities} />
+                （解析结果以候选目录为准）
+              </>
+            )}
             {f.retained && <small>保留原版本</small>}
             {f.size != null && <small>{f.size.toLocaleString()} B</small>}
             {!f.reason && f.digest && (

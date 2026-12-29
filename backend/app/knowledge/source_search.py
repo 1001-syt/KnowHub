@@ -52,7 +52,7 @@ def terms(query):
     return list(dict.fromkeys(result))[:16]
 
 
-def search(s, pid, uid, q, *, documents_only=False):
+def search(s, pid, uid, q, *, documents_only=False, version_id=None):
     sources = visible(s, pid, uid)
     tokens = terms(q)
     missing = {"hits": [], "reason": "no_match"}
@@ -78,10 +78,20 @@ def search(s, pid, uid, q, *, documents_only=False):
         score += ((Hit.kind == "definition") & Hit.name.in_(["parse", "receive_files"])).cast(
             Integer
         ) * 80
+    # Keep full identifiers ahead of fragments shared by unrelated definitions.
+    identifiers = {w.casefold() for w in re.findall(r"[A-Za-z_$][A-Za-z_$0-9]{2,}", q)}
+    if 2 <= len(identifiers) <= 8:
+        complete = sum(
+            ((func.lower(Hit.name) == name) | (func.locate(name, func.lower(Hit.body)) > 0)).cast(
+                Integer
+            )
+            for name in sorted(identifiers)
+        )
+        score += complete * 320
     exact = (Hit.name == q.strip()) & (Hit.kind == "definition")
     stmt = (
         select(Hit)
-        .where(Hit.snapshot_id.in_(list(sources)), (score > 0) | exact)
+        .where(Hit.snapshot_id.in_(list(sources)), Hit.kind != "unreadable", (score > 0) | exact)
         .order_by(
             exact.desc(),
             ((Hit.name == q.strip()) & (Hit.kind == "dependency")).desc(),
@@ -94,6 +104,8 @@ def search(s, pid, uid, q, *, documents_only=False):
         )
         .limit(80)
     )
+    if version_id is not None:
+        stmt = stmt.where(Hit.version_id == version_id)
     if documents_only:
         stmt = stmt.where(Hit.kind == "document")
     hits = {}

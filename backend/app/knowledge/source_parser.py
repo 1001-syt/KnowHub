@@ -15,7 +15,7 @@ def installed(package):
         return "missing"
 
 
-LANGUAGES = frozenset(("python", "javascript", "typescript", "tsx"))
+LANGUAGES = frozenset(("python", "javascript", "typescript", "tsx", "java"))
 # Only the parent determines cache identity. Avoid scanning package metadata for every file.
 if __name__ != "__main__":
     ENGINE = installed("tree-sitter")
@@ -31,6 +31,15 @@ class ParserFailure(RuntimeError):
         self.path = path
         self.reason = reason
         super().__init__(f"{path}: {reason}")
+
+
+def structured(language):
+    """Explicit deployment choice; grammar failures must never select text mode."""
+    import os
+
+    return language in LANGUAGES and not (
+        language == "java" and os.getenv("KH_JAVA_INDEX") == "text"
+    )
 
 
 def analyze(path, language, data, *, timeout=5):
@@ -110,6 +119,8 @@ def grammar(language):
 
         if language == "python":
             from tree_sitter_python import language as factory
+        elif language == "java":
+            from tree_sitter_java import language as factory
         elif language == "javascript":
             from tree_sitter_javascript import language as factory
         elif language == "typescript":
@@ -162,7 +173,7 @@ def parse(language, data):
     details = extract(source, root, language)
     from app.knowledge.relations import imports
 
-    details["imports"] = list(imports(root, language, details, data))
+    details["imports"] = [] if language == "java" else list(imports(root, language, details, data))
     status = "partial" if details["errors"] else "ok"
     return dict(
         language=language, root=root.type, status=status, starts=list(source.starts), **details
