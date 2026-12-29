@@ -22,7 +22,7 @@ def isolated_database(tmp_path, monkeypatch):
     monkeypatch.delenv("KH_NGINX", raising=False)
     monkeypatch.setenv("KH_TEST_REDIS_PASSWORD", secrets.token_hex(24))
     with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 16389))
+        sock.bind(("127.0.0.1", 16399 if os.getenv("KH_TEST_MYSQL_PORT") == "13336" else 16389))
     with blank(tmp_path, monkeypatch):
         subprocess.run([sys.executable, "-m", "alembic", "upgrade", "head"], check=True)
         subprocess.run([sys.executable, "-m", "alembic", "check"], check=True)
@@ -278,3 +278,23 @@ def test_study(isolated_stack):
         ],
         check=True,
     )
+
+
+def test_reading(isolated_stack):
+    """Source evidence, legacy references, revocation, isolation and both wire endpoints."""
+    cases = [
+        "tests/test_reading.py",
+        "tests/test_protocol.py",
+        "tests/test_self_sample.py",
+        "tests/test_source_agent.py",
+        "tests/test_source_release.py",
+        "tests/test_source_guide.py",
+        "tests/test_snapshots.py::test_113_evidence",
+        "tests/test_snapshots.py::test_114_by_manifest",
+        "tests/test_snapshots.py::test_115_deployment",
+        "tests/test_delivery.py",
+        "tests/source_study.py::test_178",
+        "tests/test_source_analysis.py",
+        "tests/test_relations.py",
+    ]
+    subprocess.run([sys.executable, "-m", "pytest", *cases, "-q", "--tb=short"], check=True)

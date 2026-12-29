@@ -1,13 +1,11 @@
 """Line numbers are inclusive. Only the server resolves the private storage key."""
 
 from app.db.models import FileVersion, SnapshotFile, SourceHit
+from app.knowledge.reading import MAX_BYTES, MAX_LINES
 from app.knowledge.source_query import visible
 from app.knowledge.source_text import SourceText
 from app.knowledge.source_versions import read_version
 from sqlalchemy import select
-
-MAX_LINES = 60
-MAX_BYTES = 16384
 
 
 def snapshot_commit(s, rid, version):
@@ -21,6 +19,15 @@ def excerpt(version, first, last):
     if type(first) is not int or type(last) is not int or not 1 <= last - first + 1 <= MAX_LINES:
         raise ValueError("range")
     source = SourceText(read_version(version))
+    if version.category == "deployment" and any(
+        f["ecosystem"] == "compose" for f in version.facts or ()
+    ):
+        from app.knowledge.compose_services import public_lines
+
+        allowed = public_lines(source.data)
+        for n in range(first, last + 1):
+            if n not in allowed and source.lines(n, n).strip() != "services:":
+                raise ValueError("restricted deployment line")
     text = source.lines(first, last)
     if len(text.encode()) > MAX_BYTES:
         raise ValueError("bytes")

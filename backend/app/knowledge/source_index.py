@@ -35,7 +35,17 @@ def index_file(s, row, version):
         )
         count += 1
 
-    hit("file", {"first": 1, "last": 1})
+    if version.category == "deployment" and any(
+        f["ecosystem"] == "compose" for f in version.facts or ()
+    ):
+        from app.knowledge.compose_services import public_lines
+
+        for number, label in public_lines(data).items():
+            hit("service", {"first": number, "last": number}, name=label, body=label)
+        if not count:
+            hit("file", {"first": 1, "last": 1})
+    else:
+        hit("file", {"first": 1, "last": 1})
     if row.analysis_id:
         result = s.get(SourceAnalysis, row.analysis_id).result
         symbols = result["symbols"]
@@ -56,6 +66,11 @@ def index_file(s, row, version):
             hit("comment", part, notes=raw(part))
         for part in result["chunks"]:
             hit("chunk", part, body=raw(part))
+    elif version.category == "dependency":
+        from app.knowledge.manifest_index import declarations
+
+        for record in declarations(version.facts or ()):
+            hit(**record)
     elif version.category == "document":
         for block in parse(data).blocks:
             hit(

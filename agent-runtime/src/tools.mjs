@@ -52,7 +52,7 @@ export function tools(callback, source = false) {
           ),
           tool(
             "search_source",
-            "Search published source. Cite only id. Use locator to read surrounding lines.",
+            "Search published source. Cite only id. Read missing conditions and returns using locator and span.unread.",
             { query: { type: "string", minLength: 1, maxLength: 256 } },
           ),
           tool(
@@ -74,7 +74,7 @@ export function tools(callback, source = false) {
           ),
           tool(
             "read_lines",
-            "Read 1 to 60 inclusive physical lines near a location returned this turn.",
+            "Read 1 to 60 inclusive physical lines within span.unread for a locator returned this turn.",
             {
               locator: { type: "string", maxLength: 128 },
               first: { type: "integer", minimum: 1 },

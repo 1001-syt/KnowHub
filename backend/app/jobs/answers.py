@@ -62,6 +62,12 @@ def run(job, aid):
         if impact is not None:
             publish(s, ctx, reg, "[]", impact)
             return PUBLISHED
+        from app.knowledge.stack_answer import answer as stack_answer
+
+        stack = stack_answer(s, job, q.text, reg)
+        if stack is not None:
+            publish(s, ctx, reg, "[]", stack)
+            return PUBLISHED
         policies = permissions(s, job)
         if policies is None:
             publish(s, ctx, reg, local(s, job, q.text, reg))
@@ -90,9 +96,16 @@ def run(job, aid):
                 publish(s, ctx, reg, "[]", additions)
                 return PUBLISHED
     initial = reg.items.copy()
+    previous_turn = None
     for part in ("main", "repair"):
         reg.items = initial.copy()
         source = SourceTools(reg, policies, focus) if policies else None
+        if source:
+            if previous_turn:
+                source.remaining = previous_turn.remaining
+                source.calls = previous_turn.calls
+                source.deadline = previous_turn.deadline
+            source.pending = len(data.get("checks", []))
         try:
             raw = generate(job, q.model_id, RULES, data, part, reg.offer, source=source)
         except Failure as exc:
@@ -110,9 +123,30 @@ def run(job, aid):
         try:
             with factory.begin() as s:
                 events.append(s, job.id, aid, "status", "正在核对引用")
-                publish(s, ctx, reg, raw, additions)
+                extra = list(additions)
+                if source:
+                    from app.knowledge.reading import supports, unresolved
+
+                    paragraphs = TypeAdapter(list[Paragraph]).validate_json(raw)
+                    for paragraph in paragraphs:
+                        cited = [source.bodies[k] for k in paragraph.refs if k in source.bodies]
+                        if cited and not supports(paragraph.text, cited):
+                            paragraph.text = "现有资料未说明"
+                            paragraph.refs = []
+                    raw = TypeAdapter(list[Paragraph]).dump_json(paragraphs)
+                    bodies = [
+                        source.bodies[k] for r in paragraphs for k in r.refs if k in source.bodies
+                    ]
+                    if bodies and unresolved(data["question"], bodies):
+                        extra.append({"text": INCOMPLETE, "refs": []})
+                    # Never stream an unchecked source assertion; this transaction also verifies every ID.
+                    for row in paragraphs:
+                        events.append(s, job.id, aid, "delta", row.text)
+                publish(s, ctx, reg, raw, extra)
             return PUBLISHED
         except ValueError:
+            if source:
+                previous_turn = source
             data["correction"] = "上次格式或引用无效，请重新回答，只用可见证据编号。"
     with factory.begin() as s:
         jobs.fail(s, job.id, aid, "invalid_citations")

@@ -1,11 +1,16 @@
 """Short-lived source locations, never paths supplied to a filesystem."""
 
 import json
+import time
 from uuid import uuid4
 
 from app.db.models import FileVersion, SnapshotFile, SourcePolicy
+from app.jobs.failures import Failure
 from app.jobs.tools import guard
+from app.knowledge.reading import fit, identity, missing, window
 from app.knowledge.source_query import definitions, visible
+from app.knowledge.source_text import SourceText
+from app.knowledge.source_versions import read_version
 from app.protocol import SourceResult, Tool
 from sqlalchemy import select
 
@@ -65,46 +70,80 @@ def local(s, job, question, registry):
 
 
 class SourceTools:
-    def __init__(self, registry, policies=None, focus=None):
+    def __init__(self, registry, policies=None, focus=None, *, strategy="legacy"):
+        self.strategy = strategy
         self.focus = focus
         self.policies = policies
         self.registry = registry
         self.locations = {}
         self.remaining = 32768
         self.seen = {}
+        self.bodies = {}
+        self.pending = 0
+        self.calls = 0
+        self.deadline = time.monotonic() + 90
 
     def authorize(self, s, job):
-        from app.jobs.failures import Failure
+        if time.monotonic() >= self.deadline:
+            raise Failure("timeout")
 
         current = permissions(s, job)
         if not current or self.policies is not None and current != self.policies:
             raise Failure("access_changed")
         self.policies = current
 
+    def span(self, hit, *extra):
+        first, last = hit["first"], hit["last"]
+        gaps = missing(identity(hit), first, last, [*self.seen, *extra])
+        return {"first": first, "last": last, "unread": [list(g) for g in gaps]}
+
     def locate(self, hit):
         locator = uuid4().hex
         self.locations[locator] = hit
         return {
             "locator": locator,
+            "span": self.span(hit),
             "path": hit["path"],
             "symbol": ".".join(filter(None, [hit["owner"], hit["symbol"]])),
             "first": hit["first"],
             "last": hit["last"],
         }
 
-    def excerpt(self, s, locator, first, last):
+    def excerpt(self, s, locator, first, last, rows, room, source=None):
         hit = self.locations.get(locator)
-        if not hit or first > hit["last"] + 60 or last < hit["first"] - 60:
+        if not hit or not hit["first"] <= first <= last <= hit["last"]:
             raise ValueError("location")
-        key = (hit["snapshot_id"], hit["version_id"], first, last)
-        if key in self.seen:
-            return None
-        value = self.registry.offer_source(s, hit["snapshot_id"], hit["version_id"], first, last)
-        self.seen[key] = value["id"]
-        return dict(
-            locator=locator,
-            **{key: value[key] for key in ("id", "path", "symbol", "first", "last", "text")},
-        )
+        if source is None:
+            source = SourceText(read_version(s.get(FileVersion, hit["version_id"])))
+        for a, b in missing(identity(hit), first, last, self.seen):
+
+            def proposed(start, end, text):
+                return {
+                    "span": self.span(hit, (*identity(hit), start, end)),
+                    "locator": locator,
+                    "path": hit["path"],
+                    "symbol": hit["symbol"],
+                    "id": "0" * 32,
+                    "first": start,
+                    "last": end,
+                    "text": text,
+                }
+
+            def fits(start, end, text):
+                return room(proposed(start, end, text))
+
+            end = fit(source, a, b, fits)
+            if end is None:
+                return False
+            value = self.registry.offer_source(s, hit["snapshot_id"], hit["version_id"], a, end)
+            row = proposed(a, end, value["text"])
+            row["id"] = value["id"]
+            self.seen[(*identity(hit), a, end)] = value["id"]
+            self.bodies[value["id"]] = value["text"]
+            rows.append(row)
+            if end < b:
+                return False
+        return True
 
     def call(self, s, request):
         msg = Tool.model_validate(request)
@@ -115,6 +154,25 @@ class SourceTools:
         self.authorize(s, job)
         pid, uid = job.project_id, job.user_id
         args = msg.args
+        rows = []
+        header = {
+            "version": "1",
+            "kind": "source_result",
+            "run_id": job.id,
+            "attempt_id": job.attempt_id,
+            "request_id": msg.request_id,
+        }
+
+        def cost(items):
+            return len(json.dumps(dict(header, rows=items), ensure_ascii=False).encode())
+
+        self.pending = max(0, self.pending - 1)
+        ceiling = self.remaining - min(self.remaining // 2, self.pending * 4096)
+        allowance = ceiling
+
+        def room(row):
+            return len(rows) < 50 and cost([*rows, row]) <= allowance
+
         if args.name == "browse_directory":
             prefix = args.directory.rstrip("/")
             if prefix:
@@ -145,45 +203,43 @@ class SourceTools:
 
             rows = []
             hits = search(s, pid, uid, args.query)["hits"]
-            if self.focus and self.focus["symbol"] in args.query:
+            if self.focus and self.focus["symbol"] == args.query.strip():
                 hits = [self.focus]
-            for hit in hits:
+            for rank, hit in enumerate(hits):
+                version = s.get(FileVersion, hit["version_id"])
+                if version.category == "deployment" and hit["kind"] == "file":
+                    continue
+                source = SourceText(read_version(version))
+                first, last = window(source, hit, rank, args.query, self.strategy)
                 loc = self.locate(hit)
-                try:
-                    rows.append(
-                        self.excerpt(
-                            s, loc["locator"], hit["first"], min(hit["last"], hit["first"] + 11)
-                        )
-                    )
-                except ValueError:
-                    rows.append(loc)
+                reserve = (len(hits) - rank - 1) * 2048 if self.strategy == "candidate" else 0
+                allowance = ceiling - min(reserve, max(0, (ceiling - cost(rows)) // 2))
+                before = len(rows)
+                if (
+                    not self.excerpt(s, loc["locator"], first, last, rows, room, source)
+                    and len(rows) == before
+                ):
+                    if room(loc):
+                        rows.append(loc)
+                    elif not rows:
+                        raise Failure("context")
         elif args.name == "query_development":
             from app.knowledge.record_read import query
 
             rows = []
             for row in query(s, job, args, self.registry):
-                if len(json.dumps([*rows, row], ensure_ascii=False).encode()) > min(
-                    16000, self.remaining
-                ):
+                if cost([*rows, row]) > min(16000, self.remaining):
                     break
                 rows.append(row)
                 self.seen[row["id"]] = row["id"]
         elif args.name == "read_lines":
-            rows = [self.excerpt(s, args.locator, args.first, args.last)]
+            if not self.excerpt(s, args.locator, args.first, args.last, rows, room) and not rows:
+                raise Failure("context")
         else:
             raise ValueError("unavailable")
-        rows = [row for row in rows if row is not None]
-        cost = len(json.dumps(rows, ensure_ascii=False).encode())
-        if cost > self.remaining:
-            from app.jobs.failures import Failure
-
+        size = cost(rows)
+        if size > self.remaining:
             raise Failure("context")
-        self.remaining -= cost
-        return SourceResult(
-            version="1",
-            kind="source_result",
-            run_id=job.id,
-            attempt_id=job.attempt_id,
-            request_id=msg.request_id,
-            rows=rows,
-        ).model_dump(exclude_unset=True)
+        result = SourceResult(**header, rows=rows).model_dump(exclude_unset=True)
+        self.remaining -= size
+        return result

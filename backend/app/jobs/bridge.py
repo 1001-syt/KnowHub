@@ -167,7 +167,7 @@ def _generate(job, mid, system, data, part="main", offer=lambda rows: rows, sour
             with factory.begin() as s:
                 tools.guard(s, ctx)
                 text = ""
-                if job.kind == "answer" and msg["delta"]:
+                if job.kind == "answer" and not source and msg["delta"]:
                     raw += msg["delta"]
                     draft = preview(raw)
                     if draft.startswith(shown):
@@ -176,6 +176,10 @@ def _generate(job, mid, system, data, part="main", offer=lambda rows: rows, sour
                 for i in range(0, len(text), 8000):
                     events.append(s, job.id, job.attempt_id, "delta", text[i : i + 8000])
                 for req in msg["requests"]:
+                    if source:
+                        source.calls += 1
+                        if source.calls > 4:
+                            raise Failure("tool_limit")
                     try:
                         if source and req["args"]["name"] not in (
                             "search_project_documents",

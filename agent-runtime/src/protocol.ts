@@ -47,7 +47,41 @@ const args = z.discriminatedUnion("name", [
   z.strictObject({ name: z.literal("read_document_sections"), section_id: id }),
 ]);
 
+const span = z.strictObject({
+  first: line,
+  last: line,
+  unread: z.array(z.tuple([line, line])).max(50),
+});
+function validSpan(v: {
+  first: number;
+  last: number;
+  span?: z.infer<typeof span>;
+  id?: string;
+}) {
+  if (v.first > v.last) return false;
+  if (!v.span) return true;
+  const { first, last, unread } = v.span;
+  if (
+    first > v.first ||
+    last < v.last ||
+    (!v.id && (first !== v.first || last !== v.last))
+  )
+    return false;
+  let cursor = first;
+  for (const [a, b] of unread) {
+    if (
+      a < cursor ||
+      a > b ||
+      b > last ||
+      (v.id && a <= v.last && b >= v.first)
+    )
+      return false;
+    cursor = b + 1;
+  }
+  return true;
+}
 const location = {
+  span: span.optional(),
   path: text,
   locator: id,
   first: line,
@@ -57,12 +91,12 @@ const location = {
 const sourceRow = z.union([
   z.strictObject({ id, source_id: line, text: z.string().max(4000) }),
   z.strictObject({ path: text }),
-  z.strictObject(location).refine((v) => v.first <= v.last),
+  z.strictObject(location).refine(validSpan),
   z
     .strictObject({ ...location, id, text: z.string() })
     .refine(
       (v) =>
-        v.first <= v.last &&
+        validSpan(v) &&
         v.last - v.first < 60 &&
         new TextEncoder().encode(v.text).length <= 16384,
     ),

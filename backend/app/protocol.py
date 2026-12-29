@@ -119,7 +119,14 @@ class DirectoryRow(Strict):
     path: Text
 
 
+class HitSpan(Strict):
+    first: Line
+    last: Line
+    unread: list[Annotated[list[Line], Field(min_length=2, max_length=2)]] = Field(max_length=50)
+
+
 class LocationRow(DirectoryRow):
+    span: HitSpan | None = None
     locator: Id
     first: Line
     last: Line
@@ -129,6 +136,20 @@ class LocationRow(DirectoryRow):
     def ordered(self):
         if self.last < self.first:
             raise ValueError("unordered location")
+        if "span" in self.model_fields_set:
+            span = self.span
+            if not span or not span.first <= self.first <= self.last <= span.last:
+                raise ValueError("outside hit")
+            excerpt = isinstance(self, ExcerptRow)
+            if not excerpt and (span.first, span.last) != (self.first, self.last):
+                raise ValueError("location")
+            cursor = span.first
+            for a, b in span.unread:
+                if not cursor <= a <= b <= span.last or (
+                    excerpt and a <= self.last and b >= self.first
+                ):
+                    raise ValueError("unread")
+                cursor = b + 1
         return self
 
 

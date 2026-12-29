@@ -55,6 +55,13 @@ def route(s, job, data, reg):
         if items
         else "实现问题优先查源码，读取具体行段并引用。"
     )
+    from app.knowledge.reading import parts
+
+    if tasks := parts(q):
+        data["checks"] = tasks
+        data["task"] += (
+            "按 checks 分别查询，给每个模块预留一次调用和正文空间，逐项引用。缺证时仅说明未核实。"
+        )
     return bool(implementation), items
 
 

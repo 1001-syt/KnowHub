@@ -109,6 +109,16 @@ def observe(s, row, allowed):
     body = read_version(version).decode()
     analysis = s.get(SourceAnalysis, row.analysis_id).result if row.analysis_id else {}
     note = describe(row.path, body, analysis.get("symbols", [])[1:], allowed)
+    if any(f["ecosystem"] == "compose" for f in version.facts or ()):
+        from app.knowledge.compose_services import public_lines
+
+        allowed_lines = public_lines(body.encode())
+        note["entries"] = []
+        note["facts"] = [
+            {"line": n, "text": "声明服务 " + label}
+            for n, label in allowed_lines.items()
+            if any(f.get("line") == n and f.get("name") == label for f in version.facts)
+        ]
     note.update(
         snapshot=row.request_id,
         version=version.id,

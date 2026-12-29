@@ -58,6 +58,7 @@ def seal(s, request):
     from app.knowledge.relations import VERSION, build
 
     return {
+        "index_version": "manifest-v1",
         "relation_version": VERSION,
         "relations": build(s, request.id, base),
         "base": stage.review["base"],
@@ -100,6 +101,8 @@ def release(s, source, stage):
         source.comparison
         and (s.get(SourceRequest, source.comparison["ref"]).seal or {}).get("relation_version")
         == request.seal.get("relation_version")
+        and (s.get(SourceRequest, source.comparison["ref"]).seal or {}).get("index_version")
+        == request.seal.get("index_version")
         and digests == source.comparison["files"]
         and source.comparison.get("remote") == stage.remote
     ):

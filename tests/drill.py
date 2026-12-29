@@ -35,8 +35,9 @@ pytestmark = qa.pytestmark
 def blank(root, monkeypatch):
     import socket
 
+    port = 13336 if os.getenv("KH_TEST_MYSQL_PORT") == "13336" else 13326
     with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 13326))
+        sock.bind(("127.0.0.1", port))
     base = Path(os.environ["KH_DRILL_MYSQL"])
     monkeypatch.setenv("PATH", str(base / "bin") + os.pathsep + os.environ["PATH"])
     opts = [
@@ -44,7 +45,7 @@ def blank(root, monkeypatch):
         "--no-defaults",
         f"--basedir={base}",
         f"--datadir={root / 'data'}",
-        "--port=13326",
+        f"--port={port}",
         "--bind-address=127.0.0.1",
         "--mysqlx=OFF",
     ]
@@ -59,7 +60,7 @@ def blank(root, monkeypatch):
             for _ in range(120):
                 assert p.poll() is None
                 try:
-                    conn = pymysql.connect(host="127.0.0.1", port=13326, user="root", password=pwd)
+                    conn = pymysql.connect(host="127.0.0.1", port=port, user="root", password=pwd)
                     conn.close()
                     break
                 except pymysql.Error:
@@ -67,7 +68,7 @@ def blank(root, monkeypatch):
             else:
                 pytest.fail("temporary instance timeout")
             init.unlink()
-            monkeypatch.setenv("KH_TEST_MYSQL_PORT", "13326")
+            monkeypatch.setenv("KH_TEST_MYSQL_PORT", str(port))
             monkeypatch.setenv("KH_TEST_MYSQL_PASSWORD", pwd)
             yield
         finally:
@@ -77,7 +78,7 @@ def blank(root, monkeypatch):
                         str(base / "bin/mysqladmin.exe"),
                         "--no-defaults",
                         "--protocol=tcp",
-                        "--port=13326",
+                        f"--port={port}",
                         "--host=127.0.0.1",
                         "--user=root",
                         "shutdown",

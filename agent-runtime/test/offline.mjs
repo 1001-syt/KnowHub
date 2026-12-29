@@ -117,13 +117,40 @@ serve(new Budget(join(root, "budget.json")), async (_, opts) => {
         { locator: rows[0].locator, first: 27, last: 27 },
       ]);
     }
+    const modules =
+      info.checks?.length === 2 &&
+      info.question.includes("注册路由") &&
+      info.question.includes("Worker");
+    if (modules) steps.push(["search_source", { query: "QUEUES" }]);
+    const checkLogin = info.question.startsWith("login 账号校验和停用判断");
+    if (
+      checkLogin &&
+      replies.length === 1 &&
+      !info.question.includes("仅首段")
+    ) {
+      const [first, last] = rows[0].span.unread[0];
+      steps.push(["read_lines", { locator: rows[0].locator, first, last }]);
+    }
     const next = info.question.includes("反复查询")
       ? steps[0]
       : steps[replies.length];
     const match = rows.find((r) => r.id && r.text);
-    const answer = match
-      ? [{ text: match.text, refs: [match.id] }]
-      : [{ text: "现有资料未说明", refs: [] }];
+    const answer = modules
+      ? replies
+          .flatMap((m) =>
+            JSON.parse(m.content)
+              .filter((r) => r.id)
+              .slice(0, 1),
+          )
+          .map((r) => ({ text: r.text, refs: [r.id] }))
+      : checkLogin
+        ? replies
+            .flatMap((m) => JSON.parse(m.content))
+            .filter((r) => r.id)
+            .map((r) => ({ text: r.text, refs: [r.id] }))
+        : match
+          ? [{ text: match.text, refs: [match.id] }]
+          : [{ text: "现有资料未说明", refs: [] }];
     const delta = next
       ? {
           role: "assistant",

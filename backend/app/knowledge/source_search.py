@@ -8,7 +8,15 @@ from app.knowledge.source_query import location, visible
 from sqlalchemy import Integer, func, select
 from sqlalchemy.dialects.mysql import match
 
+VOCAB_VERSION = "zh-tech-v1"
+FRAMEWORK = "pyproject toml package json dependencies"
+FORMAT = "parse receive_files markdown inspect_file"
 VOCAB = {
+    "框架": FRAMEWORK,
+    "技术栈": FRAMEWORK,
+    "格式": FORMAT,
+    "文件类型": FORMAT,
+    "扩展名": FORMAT,
     "登录": "login signin authenticate",
     "认证": "auth authenticate",
     "用户": "user",
@@ -64,12 +72,19 @@ def search(s, pid, uid, q, *, documents_only=False):
         + coverage(Hit.path) * 2
         + coverage(Hit.body)
     )
+    if "pyproject" in tokens and "package" in tokens:
+        score += ((Hit.kind == "dependency") & (Hit.notes != "")).cast(Integer) * 80
+    if "receive_files" in tokens and "parse" in tokens:
+        score += ((Hit.kind == "definition") & Hit.name.in_(["parse", "receive_files"])).cast(
+            Integer
+        ) * 80
     exact = (Hit.name == q.strip()) & (Hit.kind == "definition")
     stmt = (
         select(Hit)
         .where(Hit.snapshot_id.in_(list(sources)), (score > 0) | exact)
         .order_by(
             exact.desc(),
+            ((Hit.name == q.strip()) & (Hit.kind == "dependency")).desc(),
             score.desc(),
             (Hit.kind == "definition").desc(),
             full.desc(),

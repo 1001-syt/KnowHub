@@ -23,7 +23,7 @@ from app.knowledge.source_guide import assemble, observe
 from app.knowledge.source_query import visible
 from sqlalchemy import select
 
-VERSION = "structure-v2"
+VERSION = "structure-v3"
 
 
 def identity(s, pid, uid):

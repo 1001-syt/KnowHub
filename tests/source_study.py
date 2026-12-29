@@ -359,3 +359,52 @@ async def test_178(api, sessions, monkeypatch, runtime, tmp_path, caplog):
     assert calls.stat().st_size == before + 1 and not (tmp_path / "repository-leak").exists()
     assert "KH-REPO-CANARY-149" not in caplog.text
     assert "blocked.py" not in (tmp_path / "source-log").read_text(encoding="utf8")
+
+
+@pytest.mark.parametrize("trial", [False, True])
+async def test_201_compare(api, sessions, monkeypatch, trial):
+    from app.db.models import ModelConfiguration
+    from reading_study import measure
+    from reading_trial import project, prompts
+    from test_snapshots import confirmed
+    from test_sources import create
+    from trial_key import expected
+
+    corpus = project() if trial else files()
+    cases = (
+        [
+            {"question": q, "points": points}
+            for (_, q), points in zip(prompts, expected, strict=True)
+        ]
+        if trial
+        else questions
+    )
+    mid = await agent.qa.configure(api, monkeypatch)
+    with sessions.begin() as s:
+        model = s.get(ModelConfiguration, mid)
+        model.active = model.verified = True
+    sid = await create(api)
+    with isolated_broker(), consumer("documents", "app.jobs.worker:app") as worker:
+        bid, rid = await confirmed(api, sid, corpus)
+        publish(app, rid, "source")
+        wait_for(sessions, worker, rid, "succeeded", timeout=180)
+        assert (await api("POST", f"sources/{sid}/stages/{bid}/publish")).is_success
+    assert (await api("PUT", f"sources/{sid}/readers/1")).is_success
+    assert (
+        await api(
+            "PUT",
+            f"sources/{sid}/external-policy",
+            json={"version": 0, "allowed": ["paths_symbols", "code"]},
+        )
+    ).is_success
+    results = []
+    for i, item in enumerate(cases, 1):
+        result = {}
+        modes = ["legacy", "candidate"]
+        for mode in modes if i % 2 else reversed(modes):
+            job = await agent.begin(api, sessions, item["question"], mode + str(i))
+            result[mode] = await measure(api, sessions, job, rid, mode, item, corpus)
+        assert result["legacy"]["top5"] == result["candidate"]["top5"]
+        results.append(result)
+    assert len(results) == 10
+    record("depot" if trial else "tuning", results)

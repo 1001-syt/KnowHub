@@ -180,6 +180,50 @@
         "since": "",
         "until": ""
       }
+    },
+    {
+      "version": "1",
+      "kind": "source_result",
+      "run_id": "r",
+      "attempt_id": "a",
+      "request_id": "req",
+      "rows": [
+        {
+          "locator": "L",
+          "path": "a.py",
+          "first": 2,
+          "last": 5,
+          "id": "E",
+          "text": "abc",
+          "span": {
+            "first": 2,
+            "last": 5,
+            "unread": []
+          }
+        }
+      ]
+    },
+    {
+      "version": "1",
+      "kind": "source_result",
+      "run_id": "r",
+      "attempt_id": "a",
+      "request_id": "req",
+      "rows": [
+        {
+          "locator": "L",
+          "path": "a.py",
+          "first": 2,
+          "last": 5,
+          "id": "E",
+          "text": "abc",
+          "span": {
+            "first": 2,
+            "last": 10,
+            "unread": [[6, 10]]
+          }
+        }
+      ]
     }
   ],
   "invalid": [
@@ -488,6 +532,28 @@
         {
           "path": "u",
           "id": "E5"
+        }
+      ]
+    },
+    {
+      "version": "1",
+      "kind": "source_result",
+      "run_id": "r",
+      "attempt_id": "a",
+      "request_id": "req",
+      "rows": [
+        {
+          "locator": "L",
+          "path": "a.py",
+          "first": 2,
+          "last": 5,
+          "id": "E",
+          "text": "abc",
+          "span": {
+            "first": 2,
+            "last": 10,
+            "unread": [[5, 10]]
+          }
         }
       ]
     }
