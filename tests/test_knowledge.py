@@ -634,9 +634,9 @@ async def test_239_pi(api, sessions, runtime, tmp_path, monkeypatch):
 
 
 async def test_239_business_history(api, sessions):
-    old = await document(api, sessions, "login 当前方案")
+    old = await document(api, sessions, "login 当前方案采用 A")
     await state(api, old)
-    new = await document(api, sessions, "login 草案")
+    new = await document(api, sessions, "login 采用 B")
     await state(api, new, "draft")
     assert (await ask(api, "当前方案"))[0]["refs"][0]["key"] == old
     await call(api, "/replace", {"old": old, "new": new})

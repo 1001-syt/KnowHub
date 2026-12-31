@@ -1,2 +1,4 @@
 * text=auto eol=lf
 tests/fixtures/pilot/** -text
+# The approved V1 fixture digest covers Windows line endings.
+tests/fixtures/manifest.json text eol=crlf

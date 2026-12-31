@@ -335,6 +335,7 @@ def test_research_web(isolated_stack, monkeypatch):
 def test_knowledge(isolated_stack, monkeypatch):
     cases = [
         "tests/test_knowledge.py",
+        "tests/test_phase25.py",
         "tests/test_phase4.py::test_40_pilot",
         "tests/test_phase4.py::test_41_replace",
         "tests/test_phase4.py::test_42_read",
@@ -354,7 +355,11 @@ def test_knowledge(isolated_stack, monkeypatch):
         "tests/test_delivery.py",
     ]
     subprocess.run([sys.executable, "-m", "pytest", "-v", "--tb=short", *cases], check=True)
+    knowledge_browser(monkeypatch)
+
+
+def knowledge_browser(monkeypatch):
     monkeypatch.setenv(
-        "KH_WEB_TEST", "231 |资料导入、版本、成员权限与安全阅读|74 历史|78 空状态|80 管理员"
+        "KH_WEB_TEST", "251 |231 |资料导入、版本、成员权限与安全阅读|74 历史|78 空状态|80 管理员"
     )
     subprocess.run([sys.executable, "tests/phase2_web.py", "--documents"], check=True)

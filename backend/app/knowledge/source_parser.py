@@ -184,7 +184,14 @@ if __name__ == "__main__":
     limit_memory()
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
     try:
-        result = parse(sys.argv[1], sys.stdin.buffer.read(MAX_BYTES + 1))
+        language = sys.argv[1]
+        data = sys.stdin.buffer.read(MAX_BYTES + 1)
+        if language.startswith("rate:"):
+            from app.knowledge.rate_limit import inspect_branch
+
+            result = inspect_branch(grammar(language[5:]).parse(data).root_node)
+        else:
+            result = parse(language, data)
         encoded = json.dumps(result, ensure_ascii=False, separators=(",", ":")).encode()
         if len(encoded) > 16 * 1024 * 1024:
             sys.exit(71)

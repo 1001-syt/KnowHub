@@ -24,6 +24,7 @@ type Ref = {
   snapshot_id?: string;
 };
 const titles = {
+  configuration: "配置对比",
   implementation: "实现方式",
   condition: "适用条件",
   incident: "历史问题",
@@ -40,7 +41,10 @@ type Result = {
     project_id: number;
     revision: number;
     refs: Ref[];
-    comparison: Record<keyof typeof titles, { text: string; refs: number[] }>;
+    incidents?: { event_id: string; text: string; refs: number[] }[];
+    comparison: Partial<
+      Record<keyof typeof titles, { text: string; refs: number[] }>
+    >;
   }[];
 };
 
@@ -207,18 +211,50 @@ function Selection({
               <h3>
                 {g.name} · 修订 {g.revision}
               </h3>
-              {(Object.keys(titles) as (keyof typeof titles)[]).map((k) => (
-                <div key={k}>
-                  <strong>{titles[k]}</strong>
-                  <p
-                    style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
-                  >
-                    {g.comparison[k].text}
-                  </p>
-                  {g.comparison[k].refs.map((j) => (
-                    <span key={j}>〔{j + 1}〕</span>
+              {(Object.keys(titles) as (keyof typeof titles)[]).map(
+                (k) =>
+                  g.comparison[k] && (
+                    <div key={k}>
+                      <strong>{titles[k]}</strong>
+                      <p
+                        style={{
+                          whiteSpace: "pre-wrap",
+                          overflowWrap: "anywhere",
+                        }}
+                      >
+                        {g.comparison[k].text}
+                      </p>
+                      {g.comparison[k].refs.map((j) => (
+                        <span key={j}>〔{j + 1}〕</span>
+                      ))}
+                    </div>
+                  ),
+              )}
+              {g.incidents?.map((c, i) => (
+                <details key={c.event_id} open={i < 3}>
+                  <summary>
+                    故障经验 {i + 1}
+                    {i >= 3 ? " · 继续查看" : ""}
+                  </summary>
+                  <p>{c.text}</p>
+                  {c.refs.map((j) => (
+                    <a
+                      key={j}
+                      href={
+                        "/api/research/" +
+                        answer.id +
+                        "/references/" +
+                        gi +
+                        "/" +
+                        j
+                      }
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      核对依据〔{j + 1}〕
+                    </a>
                   ))}
-                </div>
+                </details>
               ))}
               {g.refs.map((r, j) => (
                 <details key={j}>

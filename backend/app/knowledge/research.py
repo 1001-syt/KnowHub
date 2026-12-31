@@ -57,12 +57,24 @@ def task(s, tid, uid):
 def candidates(s, uid, scope, question):
     from app.db.models import SourceBlock
     from app.knowledge import catalog
+    from app.knowledge.document_facts import configuration
+    from app.knowledge.experience import requested
     from app.knowledge.search import search as documents
     from app.knowledge.source_read import read
     from app.knowledge.source_search import search
 
     pid = scope["project_id"]
     refs = []
+
+    if (configuration(question) or requested(question)) and not any(
+        w in question for w in ("实现", "代码", "源码")
+    ):
+        return {
+            "project_id": pid,
+            "name": s.get(Project, pid).name,
+            "revision": scope["revision"],
+            "refs": [],
+        }
     for hit in search(s, pid, uid, question)["hits"]:
         try:
             ref = read(
@@ -131,8 +143,8 @@ def collect(factory, tid, uid):
 
 
 def compare(s, uid, question, groups):
-    from app.knowledge import catalog, experience
-    from app.knowledge.source_search import terms
+    from app.knowledge import catalog, experience, rate_limit
+    from app.knowledge.document_facts import configuration, settings
 
     for group in groups:
         pid = group["project_id"]
@@ -142,22 +154,61 @@ def compare(s, uid, question, groups):
             k: {"text": "资料未说明", "refs": []}
             for k in ("implementation", "condition", "incident", "reuse")
         }
+
+        if configuration(question):
+            values = []
+            indices = []
+            for text, ref in settings(s, pid, items, question):
+                indices.append(len(refs))
+                refs.append(ref)
+                values.append(text)
+            facts["configuration"] = {
+                "text": "\n".join(values or ["生效文档未说明配置值"]) + "\n实际运行值未核实",
+                "refs": indices,
+            }
+            if not experience.requested(question) and not any(
+                w in question for w in ("实现", "源码", "代码")
+            ):
+                group["comparison"] = {"configuration": facts["configuration"]}
+                continue
         for index, ref in enumerate(refs):
             if ref.get("kind") in ("definition", "text") and items[ref["key"]]["kind"] == "code":
                 facts["implementation"] = {"text": ref["text"], "refs": [index]}
                 break
-        matches = []
-        for row in experience.listing(s, pid, items):
-            text = row["symptom"].casefold()
-            if any(t in text for t in terms(question)):
-                matches.append(row)
-        if len(matches) == 1:
-            case = matches[0]
+
+        if rate_limit.requested(question):
+            code = [
+                r
+                for r in refs
+                if items[r["key"]]["kind"] == "code"
+                and r.get("kind") in ("definition", "text", "chunk", "comment")
+            ]
+            checks = rate_limit.assess(code)
+            if checks:
+                facts["implementation"] = {
+                    "text": checks[0]["text"],
+                    "refs": [refs.index(r) for r in checks[0]["refs"]],
+                }
+        matches = experience.listing(s, pid, items, q=question)
+        cases = []
+        for case in matches:
             indices = []
             for ref in case["refs"]:
                 source = catalog.read(s, pid, items, ref)
                 indices.append(len(refs))
                 refs.append({k: v for k, v in source.items() if k != "uploaded_at"})
+            cases.append(
+                {
+                    "event_id": case["event_id"],
+                    "text": experience.describe_case(case),
+                    "refs": indices,
+                }
+            )
+        if cases:
+            group["incidents"] = cases
+        if len(matches) == 1:
+            case = matches[0]
+            indices = cases[0]["refs"]
             for label, field in [
                 ("condition", "condition"),
                 ("incident", "symptom"),
@@ -165,6 +216,10 @@ def compare(s, uid, question, groups):
             ]:
                 if case[field]:
                     facts[label] = {"text": case[field], "refs": indices}
+        elif len(matches) > 1:
+            facts["incident"] = {"text": experience.clarify(matches), "refs": []}
+        elif experience.requested(question):
+            facts["incident"]["text"] = "未找到相关经验"
         group["comparison"] = facts
     return "建议在新项目中先核对适用条件与流量范围，再用隔离环境验证候选做法。"
 

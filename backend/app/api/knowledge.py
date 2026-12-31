@@ -168,13 +168,14 @@ async def ask(pid: int, user: Ready, s: Session, body: Question):
     from app.knowledge.knowledge_answers import answer
 
     items = await rows(s, pid, user.id)
-    from app.knowledge.conflicts import answer as differences
+    from app.knowledge import experience
 
-    result = await s.run_sync(differences, pid, user.id, items, body.topic)
-    if result:
+    if experience.requested(body.question):
+        return await s.run_sync(experience.answers, pid, items, body.topic, body.question)
+    result = await s.run_sync(answer, pid, user.id, items, body.topic, body.question)
+    if any(x.get("history") for x in result):
         await s.commit()
-        return result
-    return await s.run_sync(answer, pid, user.id, items, body.topic, body.question)
+    return result
 
 
 class Proposal(Input):
@@ -200,6 +201,18 @@ async def experiences(pid: int, user: Ready, s: Session, review: bool = False, q
 
     items = await rows(s, pid, user.id, review)
     return await s.run_sync(listing, pid, items, review, q)
+
+
+@router.post("/events/{event_id}/evidence")
+async def supplement(pid: int, event_id: str, user: Ready, s: Session, body: Proposal):
+    from app.knowledge.experience import supplement as add_evidence
+
+    items = await rows(s, pid, user.id, True)
+    result = await s.run_sync(
+        add_evidence, pid, user.id, items, event_id, body.model_dump()["refs"]
+    )
+    await s.commit()
+    return result
 
 
 class Review(Input):
@@ -233,7 +246,12 @@ async def experience(pid: int, eid: int, user: Ready, s: Session):
     from app.knowledge.experience import detail
 
     items = await rows(s, pid, user.id)
-    return await s.run_sync(detail, pid, items, eid)
+    from app.db.models import Membership
+
+    membership = await s.get(Membership, (pid, user.id))
+    return await s.run_sync(
+        detail, pid, items, eid, bool(membership and membership.role == "owner")
+    )
 
 
 class Fact(Input):

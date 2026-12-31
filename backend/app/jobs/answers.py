@@ -68,9 +68,10 @@ def run(job, aid):
         if stack is not None:
             publish(s, ctx, reg, "[]", stack)
             return PUBLISHED
+        from app.knowledge.rate_limit import ordinary
         from app.knowledge.source_intent import text_locations
 
-        locations = text_locations(s, job, q.text, reg)
+        locations = ordinary(s, job, q.text, reg) or text_locations(s, job, q.text, reg)
         if locations:
             publish(s, ctx, reg, "[]", locations)
             return PUBLISHED

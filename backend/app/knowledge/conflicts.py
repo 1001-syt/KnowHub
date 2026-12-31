@@ -53,11 +53,13 @@ def resolve(s, pid, uid, items, data):
     return kb.describe(kb.record(s, pid, uid, "resolution", group["key"], **data))
 
 
-def answer(s, pid, uid, items, topic):
+def answer(s, pid, uid, items, topic, env=None):
+    from app.knowledge.document_facts import environment
+
     decisions = kb.latest(s, pid, "resolution")
     results = []
     for group in conflicts(s, pid, items):
-        if topic != group["topic"]:
+        if topic != group["topic"] or env and environment(group["environment"]) != env:
             continue
         facts = group["facts"]
         decision = decisions.get(group["key"])

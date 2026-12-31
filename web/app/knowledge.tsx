@@ -35,6 +35,8 @@ type Experience = {
   fix: string | null;
   condition: string | null;
   needs_review?: boolean;
+  identity_review?: boolean;
+  event_id: string;
   refs: { key: string; first: number; last: number }[];
 };
 type Conflict = {
@@ -78,6 +80,7 @@ function Workspace({ pid, owner }: { pid: number; owner: boolean }) {
   const [cases, review] = useState<Experience[]>([]);
   const [conflicts, compare] = useState<Conflict[]>([]);
   const [answers, show] = useState<Answer[]>([]);
+  const [visible, expand] = useState(4);
   const [key, choose] = useState("");
   const [message, notify] = useState("");
   const [filter, select] = useState("");
@@ -122,8 +125,10 @@ function Workspace({ pid, owner }: { pid: number; owner: boolean }) {
     try {
       const response = await api<Answer[] | Ref>(base + path, data);
       if (run !== cycle.current) return;
-      if (path === "/ask") show(response as Answer[]);
-      else if (path.startsWith("/links?")) {
+      if (path === "/ask") {
+        expand(4);
+        show(response as Answer[]);
+      } else if (path.startsWith("/links?")) {
         const links = response as unknown as {
           document: Ref;
           code: Ref;
@@ -176,12 +181,12 @@ function Workspace({ pid, owner }: { pid: number; owner: boolean }) {
         <button className="primary">核对依据</button>
       </form>
       <p role="status">{message}</p>
-      {answers.map((a, i) => (
+      {answers.slice(0, visible).map((a, i) => (
         <article key={i}>
           <strong>{a.text}</strong>
           {a.history && (
             <a
-              href={base + "/history/" + a.history}
+              href={"/api" + base + "/history/" + a.history}
               target="_blank"
               rel="noreferrer"
             >
@@ -194,6 +199,11 @@ function Workspace({ pid, owner }: { pid: number; owner: boolean }) {
           ))}
         </article>
       ))}
+      {answers.length > visible && (
+        <button className="quiet" onClick={() => expand(visible + 4)}>
+          继续查看
+        </button>
+      )}
       <h3>资料版本</h3>
       <div className="tools">
         <select
@@ -424,6 +434,10 @@ function Workspace({ pid, owner }: { pid: number; owner: boolean }) {
               };
               const op = d.get("op");
               if (op === "read") void act("/read", ref);
+              else if (typeof op === "string" && op.startsWith("event/"))
+                void act("/events/" + op.slice(6) + "/evidence", {
+                  refs: [ref],
+                });
               else if (op === "experience")
                 void act("/experiences", { refs: [ref] });
               else void act("/decisions", { ref, stage: op });
@@ -452,6 +466,12 @@ function Workspace({ pid, owner }: { pid: number; owner: boolean }) {
             <select name="op" aria-label="行段操作">
               <option value="read">回读原文</option>
               <option value="experience">提取待审经验</option>
+              {owner &&
+                cases.map((c) => (
+                  <option key={c.id} value={"event/" + c.event_id}>
+                    补充依据 · {c.symptom} · {c.event_id}
+                  </option>
+                ))}
               {owner && (
                 <>
                   <option value="confirmed">登记已确认决策</option>
@@ -474,14 +494,16 @@ function Workspace({ pid, owner }: { pid: number; owner: boolean }) {
       {!cases.length && <p>暂无可用记录。</p>}
       {cases.map((c) => (
         <article key={c.id}>
-          <strong>{c.symptom}</strong> ·{" "}
-          {c.needs_review
-            ? "依据已更新，待复核"
-            : c.state === "approved"
-              ? "已批准"
-              : c.state === "pending"
-                ? "待审核"
-                : "已退回"}
+          <strong>{c.symptom}</strong> · <small>事件 {c.event_id}</small> ·{" "}
+          {c.identity_review
+            ? "请核对事件归属并保存为待审版本"
+            : c.needs_review
+              ? "依据已更新，待复核"
+              : c.state === "approved"
+                ? "已批准"
+                : c.state === "pending"
+                  ? "待审核"
+                  : "已退回"}
           <p>
             原因　{c.cause || "未知"}　处理　{c.fix || "未知"}　条件　
             {c.condition || "未知"}
@@ -495,7 +517,7 @@ function Workspace({ pid, owner }: { pid: number; owner: boolean }) {
               核对 {r.key} 第 {r.first}–{r.last} 行
             </button>
           ))}
-          {owner && !c.needs_review && (
+          {owner && (!c.needs_review || c.identity_review) && (
             <details>
               <summary>修改表述</summary>
               <form

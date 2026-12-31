@@ -26,7 +26,7 @@ pnpm --filter @knowhub/web build
 ## 发布材料
 
 - 以 release-files.sha256 对照本次代码、锁文件与部署文件。Python 3.13.18、uv 0.14.0、Node 24.24.0、pnpm 9.15.2、pi 1.10.0，应用以 KH_RELEASE 标记 knowhub-python、knowhub-web、knowhub-pi。Nginx 1.30.0-alpine、MySQL 8.4.13、Redis 7.4.12-alpine。现场构建后登记镜像 ID 与不可变摘要，保留前一版镜像、配置和数据库快照，禁止复用发布号。
-- Alembic p220，内部协议 v1，文档导览 guide-v1，源码导览 structure-v2。路径 NFC、区分大小写、UTF-8 Markdown、原文 SHA-256、按章节及千字符切块、MySQL ngram 2 且禁停用词。处理规则版本以 manifest 中 paths、markdown、split、indexing、evidence、prompt 的文件哈希为准。
+- Alembic p241，内部协议 v1，文档导览 guide-v1，源码导览 structure-v2。路径 NFC、区分大小写、UTF-8 Markdown、原文 SHA-256、按章节及千字符切块、MySQL ngram 2 且禁停用词。处理规则版本以 manifest 中 paths、markdown、split、indexing、evidence、prompt 的文件哈希为准。
 - 发布前确认原文卷可由 UID 10001 写入并支持硬链接，单独的费用目录由 UID 1000 写入。开发验收期间只能使用同一本 deepseek-costs.json，不可通过换空卷重置额度。先停用旧调用端，转移经核验的账本，确保锁文件与未结算预留已核对。
 - 在仓库外准备权限 0600 的环境文件。KH_RELEASE 为唯一发布标签，KH_LAN_IP 为内网地址，KH_DOMAIN 为证书域名（不含协议），KH_TLS_DIR 为含 fullchain.pem、privkey.pem 的绝对路径，KH_BUDGET_DIR 为费用目录绝对路径。KH_DB_PASSWORD、KH_ROOT_PASSWORD、KH_REDIS_PASSWORD 各用不同的高熵十六进制串。KH_SERVICE_KEY、KH_EXECUTION_KEY 各用独立 32 字节随机数编码为 64 位十六进制。KH_MODEL_MASTER_KEY 使用独立 Fernet 密钥。密钥由服务端生成保管，禁止放入构建目录或浏览器。
 - 本机用测试变量运行 Compose config -q，Git Bash 检查三个脚本语法。正式部署下列流程尚未在 Linux 运行。先按 recovery.md 停写备份，限制网关 443 仅供内网和公司 VPN，禁止暴露其他端口。在单机上设置 KH_ENV_FILE 为环境文件的绝对路径，从仓库根运行 `bash deploy/release.sh`。脚本锁定发布、构建、停业务、等待数据服务健康、一次性升级、检查版本并启动。首次空库用同一个环境文件运行 `docker compose --env-file "$KH_ENV_FILE" -f deploy/production.yaml exec api python -m app.bootstrap`，交互创建首位管理员。
@@ -60,6 +60,6 @@ tests/release_drill.py 在全新临时库从 p66 升到当时的迁移头 p160�
 
 ## 阶段二十四 · 版本知识与私人研究
 
-从 p160 升至 p220 后共有 42 张业务表。knowledge_entries 保存分类、生效状态、替代、关联、决策、经验、冲突记录、私人研究范围及答案。它包含原文片段及跨项目派生内容，数据库备份与导出须按所有依赖中最严格的权限保护。不要把单个项目的事件表切片交给项目成员。迁移前保留数据库与原文卷的同一恢复点。表非空时降级会中止。
+从 p160 升至 p220 后共有 42 张业务表。p241 只给历史经验的 JSON 补事件编号与歧义标记，表数不变。升级前备份并停旧写入端，升级后再一起切换 API 与 Worker，核对原编号、记录数和负责人待核项。回到 p220 时附加字段保留，旧代码不能理解新事件去重语义，回退期间暂停经验写入。如需恢复升级前状态，使用同一恢复点的数据库和原文卷。knowledge_entries 保存分类、生效状态、替代、关联、决策、经验、冲突记录、私人研究范围及答案。它包含原文片段及跨项目派生内容，数据库备份与导出须按所有依赖中最严格的权限保护。不要把单个项目的事件表切片交给项目成员。迁移前保留数据库与原文卷的同一恢复点。表非空时降级会中止。
 
 应用、Web 与两类 Worker 应使用同一版本。API 向 answers 队列发送 knowhub.research 任务编号，研究范围与结果从 MySQL 获取。生产 Compose 的 Python 公共配置已提供 KH_REDIS_URL。升级后先用隔离账号检查普通项目问答、项目知识入口和两个已授权项目的私人研究，再撤销一个来源复查历史及导出。本阶段的命令与待验事项见[联合验收记录](../tests/reports/phase-24.md)。
