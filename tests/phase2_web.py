@@ -126,7 +126,15 @@ def example(engine, password, documents=False):
                 s.add(p)
                 s.flush()
                 s.add(Membership(project_id=p.id, user_id=people["guideuser"], role="owner"))
-            for title in ("会话测试", "引用测试", "源码问答验收", "复验甲", "复验乙"):
+            for title in (
+                "会话测试",
+                "引用测试",
+                "源码问答验收",
+                "复验甲",
+                "复验乙",
+                "统一甲",
+                "统一乙",
+            ):
                 chat = Project(name=title, description="问答", creator_id=people["editor"])
                 s.add(chat)
                 s.flush()

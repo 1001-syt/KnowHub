@@ -90,7 +90,15 @@ def settings(s, pid, items, q):
 
 
 def conclusion(topic, line):
-    if line.lstrip().startswith(("#", ">", "<!--")) or subject(topic) not in subject(line):
+    if line.lstrip().startswith(
+        ("#", ">", "<!--", "问题：", "候选：", "决定：", "原因：", "现象：", "处理：")
+    ) or subject(topic) not in subject(line):
+        return False
+    if re.match(
+        r"\s*(?:production|prod|test|staging|生产|测试|预发)(?:环境)?\s*[\w.-]+\s*[=:：]\s*\d",
+        line,
+        re.IGNORECASE,
+    ):
         return False
     if re.search(r"未确认|待定|拟议|建议|是否|[?？]|草案|未说明|待补充", line):
         return False

@@ -41,6 +41,12 @@ type Result = {
     project_id: number;
     revision: number;
     refs: Ref[];
+    checks?: {
+      kind: string;
+      text: string;
+      refs: number[];
+      evidence: { date: string | null }[];
+    }[];
     incidents?: { event_id: string; text: string; refs: number[] }[];
     comparison: Partial<
       Record<keyof typeof titles, { text: string; refs: number[] }>
@@ -48,16 +54,18 @@ type Result = {
   }[];
 };
 
-function Selection({
+export function Selection({
+  initialQuestion = "",
   projects,
   close,
 }: {
   projects: Project[];
   close: () => void;
+  initialQuestion?: string;
 }) {
   const [ids, select] = useState<number[]>([]);
   const [external, setExternal] = useState(false);
-  const [question, setQuestion] = useState("");
+  const [question, setQuestion] = useState(initialQuestion);
   const [message, show] = useState("");
   const [answer, setAnswer] = useState<Result>();
   const [recent, setRecent] = useState<{ id: number; question: string }[]>([]);
@@ -133,12 +141,14 @@ function Selection({
   return (
     <section className="kb" aria-label="私人研究">
       <h2>私人研究</h2>
-      <p>仅本人可见。请选择至少两个项目。</p>
+      <p>仅本人可见。请确认本轮问题并选择 2 至 10 个项目。</p>
+      {question.length > 256 && <p role="alert">请将问题缩短到 256 字以内。</p>}
       {projects.map((p) => (
         <label key={p.id}>
           <input
             type="checkbox"
             checked={ids.includes(p.id)}
+            disabled={!ids.includes(p.id) && ids.length >= 10}
             onChange={(e) => {
               clear();
               setExternal(false);
@@ -183,7 +193,12 @@ function Selection({
       </label>
       <button
         className="primary"
-        disabled={ids.length < 2 || !question.trim()}
+        disabled={
+          ids.length < 2 ||
+          ids.length > 10 ||
+          !question.trim() ||
+          question.length > 256
+        }
         onClick={run}
       >
         开始研究
@@ -230,6 +245,20 @@ function Selection({
                     </div>
                   ),
               )}
+              {g.checks
+                ?.filter((c) =>
+                  ["decision", "plan", "development"].includes(c.kind),
+                )
+                .map((c, i) => (
+                  <div key={i}>
+                    <p>{c.text}</p>
+                    {c.refs.map((j, n) => (
+                      <span key={j}>
+                        〔{j + 1}〕业务日期 {c.evidence[n]?.date ?? "未知"}
+                      </span>
+                    ))}
+                  </div>
+                ))}
               {g.incidents?.map((c, i) => (
                 <details key={c.event_id} open={i < 3}>
                   <summary>

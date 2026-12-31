@@ -7,6 +7,8 @@ from fastapi import HTTPException
 
 
 def pin(s, uid, ids):
+    from app.knowledge import catalog, inquiry
+
     pins = []
     for pid in ids:
         project = s.get(Project, pid, with_for_update={"read": True}, populate_existing=True)
@@ -34,7 +36,13 @@ def pin(s, uid, ids):
             )
         )
         pins.append(
-            {"project_id": pid, "revision": project.revision, "sources": sources, "access": stamp}
+            {
+                "project_id": pid,
+                "revision": project.revision,
+                "sources": sources,
+                "access": stamp,
+                "business_version": inquiry.stamp(s, pid, catalog.catalog(s, pid, uid)),
+            }
         )
     return pins
 
@@ -143,8 +151,8 @@ def collect(factory, tid, uid):
 
 
 def compare(s, uid, question, groups):
-    from app.knowledge import catalog, experience, rate_limit
-    from app.knowledge.document_facts import configuration, settings
+    from app.knowledge import catalog, experience, inquiry, rate_limit
+    from app.knowledge.document_facts import configuration
 
     for group in groups:
         pid = group["project_id"]
@@ -155,16 +163,23 @@ def compare(s, uid, question, groups):
             for k in ("implementation", "condition", "incident", "reuse")
         }
 
-        if configuration(question):
-            values = []
+        parts = inquiry.split(question)
+        checks = []
+        for row in inquiry.investigate(s, pid, uid, items, parts):
             indices = []
-            for text, ref in settings(s, pid, items, question):
-                indices.append(len(refs))
-                refs.append(ref)
-                values.append(text)
+            for ref in row["refs"]:
+                original = {k: v for k, v in ref.items() if k != "uploaded_at"}
+                if original not in refs:
+                    refs.append(original)
+                indices.append(refs.index(original))
+            checks.append(dict(row, refs=indices))
+        group["checks"] = checks
+        if configuration(question):
+            values = [r for r in checks if r["kind"] in ("configuration", "conflict")]
             facts["configuration"] = {
-                "text": "\n".join(values or ["生效文档未说明配置值"]) + "\n实际运行值未核实",
-                "refs": indices,
+                "text": "\n".join(r["text"] for r in values)
+                or "生效文档未说明配置值，实际运行值未核实",
+                "refs": [i for r in values for i in r["refs"]],
             }
             if not experience.requested(question) and not any(
                 w in question for w in ("实现", "源码", "代码")
@@ -195,8 +210,10 @@ def compare(s, uid, question, groups):
             indices = []
             for ref in case["refs"]:
                 source = catalog.read(s, pid, items, ref)
-                indices.append(len(refs))
-                refs.append({k: v for k, v in source.items() if k != "uploaded_at"})
+                original = {k: v for k, v in source.items() if k != "uploaded_at"}
+                if original not in refs:
+                    refs.append(original)
+                indices.append(refs.index(original))
             cases.append(
                 {
                     "event_id": case["event_id"],

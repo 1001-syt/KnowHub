@@ -165,14 +165,10 @@ class Question(Input):
 
 @router.post("/ask")
 async def ask(pid: int, user: Ready, s: Session, body: Question):
-    from app.knowledge.knowledge_answers import answer
+    from app.knowledge.inquiry import query
 
     items = await rows(s, pid, user.id)
-    from app.knowledge import experience
-
-    if experience.requested(body.question):
-        return await s.run_sync(experience.answers, pid, items, body.topic, body.question)
-    result = await s.run_sync(answer, pid, user.id, items, body.topic, body.question)
+    result = await s.run_sync(query, pid, user.id, items, body.topic, body.question)
     if any(x.get("history") for x in result):
         await s.commit()
     return result
@@ -302,4 +298,6 @@ async def history(pid: int, eid: int, user: Ready, s: Session):
     from app.knowledge.conflicts import history
 
     items = await rows(s, pid, user.id)
-    return await s.run_sync(history, pid, user.id, items, eid)
+    from app.knowledge.inquiry import describe
+
+    return describe(pid, await s.run_sync(history, pid, user.id, items, eid))

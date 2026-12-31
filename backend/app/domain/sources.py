@@ -106,4 +106,19 @@ async def hidden_answers(s, pid, uid):
                 .where(Job.project_id == pid, Job.user_id == uid, model.source_id.not_in(allowed))
             )
         )
+    from app.db.models import Answer
+
+    readable = set(await s.scalars(allowed))
+    rows = await s.execute(
+        select(Job.id, Answer.content)
+        .join(Answer, Answer.job_id == Job.id)
+        .where(Job.project_id == pid, Job.user_id == uid)
+    )
+    for jid, content in rows:
+        if any(set(part.get("choice_sources", [])) - readable for part in content) or any(
+            r["source_id"] is not None and r["source_id"] not in readable
+            for part in content
+            for r in part.get("originals", [])
+        ):
+            hidden.add(jid)
     return hidden

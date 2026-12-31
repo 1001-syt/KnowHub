@@ -142,13 +142,17 @@ def _generate(job, mid, system, data, part="main", offer=lambda rows: rows, sour
         def send(**payload):
             return exchange(client, ctx, dict(part=part, **payload))
 
-        started = send(
-            op="start",
-            source=bool(source),
-            settings=settings,
-            system=system,
-            input=json.dumps(data, ensure_ascii=False),
-        )
+        with factory.begin() as s:
+            tools.guard(s, ctx)
+            if source:
+                source.authorize(s, job)
+            started = send(
+                op="start",
+                source=bool(source),
+                settings=settings,
+                system=system,
+                input=json.dumps(data, ensure_ascii=False),
+            )
         if not started.get("ok"):
             raise Failure(started.get("error", "service"))
         answers = {}

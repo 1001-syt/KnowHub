@@ -1,5 +1,6 @@
 TRANSIENT = {"timeout", "network", "rate", "service"}
 MESSAGES = {
+    "knowledge_changed": "项目知识状态已变化，请重新提问。",
     "parser_failure": "源码解析失败，请检查解析环境和文件后重试。",
     "invalid_snapshot": "项目清单或原件已变化，请重新预览。",
     "auth": "模型密钥无效，请联系管理员。",

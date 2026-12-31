@@ -1,4 +1,14 @@
-export type Result = { text: string; refs: string[] };
+export type Original = {
+  path: string;
+  key: string;
+  first: number;
+  last: number;
+  text: string;
+  date: string | null;
+  updated: boolean;
+  source_id: number | null;
+};
+export type Result = { text: string; refs: string[]; originals?: Original[] };
 export type Update = {
   state?: string;
   content?: Result[];

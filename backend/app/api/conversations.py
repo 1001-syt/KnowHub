@@ -136,3 +136,42 @@ async def messages(pid: int, cid: int, user: Ready, s: Session):
         for job, text, content in rows
         if job.id not in hidden
     ]
+
+
+@router.get("/{cid}/messages/{jid}/original/{part}/{index}")
+async def original(pid: int, cid: int, jid: str, part: int, index: int, user: Ready, s: Session):
+    from app.db.models import Answer, Job
+    from app.domain.sources import hidden_answers
+    from app.knowledge import catalog
+
+    await read(pid, cid, user, s)
+    job = await s.get(Job, jid)
+    if (
+        not job
+        or job.project_id != pid
+        or job.user_id != user.id
+        or job.conversation_id != cid
+        or job.state != "succeeded"
+        or min(part, index) < 0
+        or jid in await hidden_answers(s, pid, user.id)
+    ):
+        raise HTTPException(404)
+    answer = await s.get(Answer, jid)
+    if not answer:
+        raise HTTPException(404)
+    try:
+        row = answer.content[part]
+        ref = row["originals"][index]
+        date = row["evidence"][index]["date"]
+    except (IndexError, KeyError):
+        raise HTTPException(404) from None
+    items = await s.run_sync(catalog.catalog, pid, user.id)
+    current = items.get(ref["key"])
+    if ref["project_id"] != pid or (ref["source_id"] and not current):
+        raise HTTPException(404)
+    updated = (
+        not current
+        or not current["current"]
+        or any(current[k] != ref[k] for k in ("status", "effective"))
+    )
+    return dict(ref, updated=updated, date=date)

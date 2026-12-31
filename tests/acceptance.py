@@ -363,3 +363,15 @@ def knowledge_browser(monkeypatch):
         "KH_WEB_TEST", "251 |231 |资料导入、版本、成员权限与安全阅读|74 历史|78 空状态|80 管理员"
     )
     subprocess.run([sys.executable, "tests/phase2_web.py", "--documents"], check=True)
+
+
+def test_unified(isolated_stack, monkeypatch):
+    cases = os.getenv("KH_UNIFIED_CASES", "tests/test_inquiry.py tests/test_phase26.py")
+    if cases:
+        subprocess.run(
+            [sys.executable, "-m", "pytest", "-v", "--tb=short", *cases.split()],
+            check=True,
+        )
+    if os.getenv("KH_WEB_TEST") != "off":
+        monkeypatch.setenv("KH_WEB_TEST", os.getenv("KH_WEB_TEST", "252 "))
+        subprocess.run([sys.executable, "tests/phase2_web.py", "--documents"], check=True)

@@ -69,8 +69,10 @@ def answer(s, pid, uid, items, topic, q):
     if re.search("当前方案|现行方案|现在用什么方案|历史方案", q):
         past = "历史方案" in q
         for key, r in items.items():
-            if r["category"] != "document" or not (
-                r["status"] in ("replaced", "retired") if past else kb.active(r)
+            if (
+                r["category"] != "document"
+                or r["kind"] in ("decision", "development", "experience")
+                or not (r["status"] in ("replaced", "retired") if past else kb.active(r))
             ):
                 continue
             for n, line in lines(s, pid, r):

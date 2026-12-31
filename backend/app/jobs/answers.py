@@ -10,6 +10,7 @@ from app.knowledge.source_intent import MISSING_REASON, MISSING_STATUS, resolve,
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
 from sqlalchemy import select
 
+TIMEOUT = "模型响应超时，仅列出已读取的原文，结论尚未核实。"
 INCOMPLETE = "已达本轮查阅限制，以下仅提供已取得的证据，其余部分尚未核实。"
 
 
@@ -19,7 +20,7 @@ class Paragraph(BaseModel):
     refs: list[str] = Field(max_length=12)
 
 
-def publish(s, ctx, reg, raw, additions=()):
+def publish(s, ctx, reg, raw, additions=(), *, choice_sources=None):
     job = tools.guard(s, ctx)
     if job.kind != "answer":
         raise jobs.Conflict
@@ -31,13 +32,20 @@ def publish(s, ctx, reg, raw, additions=()):
         if (
             not row.refs
             and row.text
-            not in ("现有资料未说明", LOCAL, INCOMPLETE, MISSING_REASON, MISSING_STATUS)
+            not in ("现有资料未说明", LOCAL, INCOMPLETE, TIMEOUT, MISSING_REASON, MISSING_STATUS)
             and not (len(rows) == 1 and row.text.startswith("请问") and row.text.endswith("？"))
         ):
             raise ValueError
     keys = {k for r in rows for k in r.refs}
-    s.add_all(reg.verify(s, job, k) for k in keys)
-    s.add(Answer(job_id=job.id, content=[r.model_dump() for r in rows]))
+    verified = {key: reg.verify(s, job, key) for key in keys}
+    from app.knowledge.claims import separate
+
+    content = [part for row in rows for part in separate(s, row.model_dump(), verified)]
+    used = {k for part in content for k in part["refs"]}
+    s.add_all(verified[k] for k in used)
+    if choice_sources:
+        content[0]["choice_sources"] = choice_sources
+    s.add(Answer(job_id=job.id, content=content))
     jobs.complete(s, job.id, job.attempt_id, job.id)
 
 
@@ -50,6 +58,15 @@ def run(job, aid):
     with factory.begin() as s:
         tools.guard(s, ctx)
         q = s.get(Question, job.id)
+        from app.knowledge import inquiry
+
+        draft = inquiry.prepare(s, job, q.text)
+    if draft:
+        with factory.begin() as s:
+            inquiry.release(s, job, draft)
+        return PUBLISHED
+    with factory.begin() as s:
+        tools.guard(s, ctx)
         from app.knowledge.timeline import answer
 
         progress = answer(s, job, q.text, reg)
@@ -96,7 +113,14 @@ def run(job, aid):
         if policies:
             focus = resolve(s, job, data, previous)
             if isinstance(focus, str):
-                publish(s, ctx, reg, "[]", [{"text": focus, "refs": []}])
+                publish(
+                    s,
+                    ctx,
+                    reg,
+                    "[]",
+                    [{"text": focus, "refs": []}],
+                    choice_sources=data.get("choice_sources"),
+                )
                 return PUBLISHED
             implementation, additions = route(s, job, data, reg)
             if not implementation:
@@ -124,11 +148,20 @@ def run(job, aid):
                     ctx,
                     reg,
                     "[]",
-                    [{"text": INCOMPLETE, "refs": list(source.seen.values())[:12]}, *additions],
+                    [
+                        {
+                            "text": TIMEOUT if exc.code == "timeout" else INCOMPLETE,
+                            "refs": list(source.seen.values())[:12],
+                        },
+                        *additions,
+                    ],
                 )
             return PUBLISHED
         try:
             with factory.begin() as s:
+                tools.guard(s, ctx)
+                if source:
+                    source.authorize(s, job)
                 events.append(s, job.id, aid, "status", "正在核对引用")
                 extra = list(additions)
                 if source:

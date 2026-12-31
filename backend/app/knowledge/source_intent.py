@@ -112,16 +112,26 @@ def resolve(s, job, data, previous):
                 if hits:
                     break
     if len(hits) > 1:
+
+        def named(value):
+            return bool(
+                value and re.search(r"(?<![\w$])" + re.escape(value) + r"(?![\w$])", q, re.ASCII)
+            )
+
         chosen = [
             h
             for h in hits
             if h["path"] in q
-            or h["name"] in q
-            or (h["owner"] and h["owner"] in q)
-            or any(part in q for part in h["path"].split("/")[:-1])
+            or named(h["name"])
+            or named(h["owner"])
+            or any(named(part) for part in h["path"].split("/")[:-1])
         ]
         if len(chosen) != 1:
-            return "请问要查看哪个来源、文件或类中的同名定义？"
+            data["choice_sources"] = sorted({h["source_id"] for h in hits})
+            options = "、".join(
+                f"{h['name']}/{h['path']} ({h['owner'] or h['first']})" for h in hits[:8]
+            )
+            return f"请问要查看哪个同名定义（{options}）？"
         hits = chosen
     if hits:
         hit = hits[0]

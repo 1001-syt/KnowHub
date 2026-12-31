@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { api, serviceError } from "./client";
-import { subscribe, type Update } from "./stream";
+import { subscribe, type Original, type Update } from "./stream";
+import { Selection } from "./research";
 import { Sources } from "./sources";
 type Thread = { id: number; title: string };
 type Turn = Update & { id: string; question: string; revision?: number };
@@ -9,6 +10,43 @@ const prompts = [
   "资料记载的最新进展是什么？",
   "有哪些关键决策及原因？",
 ];
+
+function Citation({ url, refInfo }: { url: string; refInfo: Original }) {
+  const [data, setData] = useState<Original>();
+  const [error, setError] = useState(false);
+  async function open() {
+    setError(false);
+    if (data) {
+      setData(undefined);
+      return;
+    }
+    try {
+      setData(await api<Original>(url));
+    } catch {
+      setError(true);
+    }
+  }
+  return (
+    <div>
+      <button className="quiet" aria-expanded={!!data} onClick={open}>
+        {refInfo.path} · {refInfo.key} · 行 {refInfo.first}–{refInfo.last}
+      </button>
+      {error && <p role="alert">无法打开原文，请核对访问权限。</p>}
+      {data && (
+        <div>
+          <p>
+            {data.source_id ? "来源 " + data.source_id : "项目文档"} · 版本{" "}
+            {data.key} · {data.date ? "业务日期 " + data.date : "业务日期未知"}
+          </p>
+          {data.updated && <p>资料已更新，此处显示回答时的版本 {data.key}。</p>}
+          <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+            {data.text}
+          </pre>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function Chat({
   pid,
@@ -22,6 +60,10 @@ export default function Chat({
   expired: () => void;
 }) {
   const base = "/projects/" + pid + "/conversations";
+  const [research, transfer] = useState<{
+    projects: { id: number; name: string }[];
+    question: string;
+  }>();
   const [threads, list] = useState<Thread[]>([]);
   const [cid, select] = useState<number>();
   const [turns, show] = useState<Turn[]>([]);
@@ -114,6 +156,21 @@ export default function Chat({
     edit(q);
     fail("");
     try {
+      if (
+        /跨项目|多个项目|其他项目|其它项目|不同项目|(?:比较|对比).{0,40}(?:项目|项目间)|项目.{0,30}(?:比较|对比)/.test(
+          q,
+        )
+      ) {
+        const projects = await api<{ id: number; name: string }[]>("/projects");
+        if (seq !== token.current) return;
+        if (projects.length < 2) {
+          fail("私人研究需要至少两个可访问的项目。");
+          return;
+        }
+        transfer({ projects, question: q });
+        edit("");
+        return;
+      }
       let id = cid;
       if (!id) {
         const item = await api<Thread>(base, {
@@ -162,6 +219,14 @@ export default function Chat({
       else if (e !== 409) fail("停止失败，请重试。");
     }
   }
+  if (research)
+    return (
+      <Selection
+        projects={research.projects}
+        initialQuestion={research.question}
+        close={() => transfer(undefined)}
+      />
+    );
   return (
     <div className="ask">
       <h3>项目问答 · {project}</h3>
@@ -191,6 +256,23 @@ export default function Chat({
                   {t.content.map((r, i) => (
                     <div key={i}>
                       {r.text} <Sources drawer pid={pid} refs={r.refs} />
+                      {r.originals?.map((o, j) => (
+                        <Citation
+                          key={j}
+                          refInfo={o}
+                          url={
+                            base +
+                            "/" +
+                            cid +
+                            "/messages/" +
+                            t.id +
+                            "/original/" +
+                            i +
+                            "/" +
+                            j
+                          }
+                        />
+                      ))}
                     </div>
                   ))}
                 </div>
@@ -237,7 +319,7 @@ export default function Chat({
               >
                 <input
                   aria-label="向当前项目提问"
-                  placeholder="向当前项目提问"
+                  placeholder="询问方案、决策、进度或故障经验"
                   required
                   disabled={blocked}
                   value={question}
