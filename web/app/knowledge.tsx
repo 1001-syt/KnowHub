@@ -132,7 +132,10 @@ function Workspace({ pid, owner }: { pid: number; owner: boolean }) {
     notify("");
     show([]);
     try {
-      const response = await api<Answer[] | Ref>(base + path, data);
+      const response = await api<Answer[] | Ref>(
+        base + path + (path === "/ask" ? "?snapshot=true" : ""),
+        data,
+      );
       if (run !== cycle.current) return;
       if (path === "/ask") {
         expand(4);

@@ -38,7 +38,9 @@ async def test_284(api, sessions, monkeypatch):
 
 async def test_284_knowledge(api, sessions):
     await k.state(api, await k.document(api, sessions, "login 采用 SSO"))
-    row = (await k.call(api, "/ask", {"topic": "login", "question": "login 当前方案"}, 1))[0]
+    row = (
+        await k.call(api, "/ask?snapshot=true", {"topic": "login", "question": "login 当前方案"}, 1)
+    )[0]
     args = {"origin": "knowledge", "answer": str(row["answer_id"]), "position": "0"}
     for kind in ["missing", "solved"]:
         assert (await post(api, kind=kind, **args))["text"] == row["text"]
@@ -109,7 +111,7 @@ async def report(api, q="login 当前方案", kind="expired", uid=1):
     row = (
         await k.call(
             api,
-            "/ask",
+            "/ask?snapshot=true",
             {"topic": "login.timeout" if "超时" in q or "timeout" in q else "login", "question": q},
             uid,
         )
@@ -313,3 +315,28 @@ async def test_292(api, sessions):
     assert not await get(api, "/team", 2)
     a, b = await get(api)
     assert b["state"] == "resolved" and len(b["history"]) == 2 and b["retry"]["rows"][0]["refs"]
+
+
+async def test_285_unbound_clarification(api, sessions):
+    from test_phase25 import CERT, POOL
+
+    sid = await k.create(api)
+    await k.publish(api, sessions, sid, {"pool.md": POOL.encode(), "cert.md": CERT.encode()})
+    for row in await k.call(api):
+        await k.review(api, await k.propose(api, [k.span(row["key"], 1, 5)]))
+    grant = f"sources/{sid}/readers/1"
+    assert (await api("PUT", grant)).is_success
+    row = (
+        await k.call(
+            api, "/ask?snapshot=true", {"topic": "登录", "question": "登录超时有什么经验"}, 1
+        )
+    )[0]
+    assert not row["refs"] and "连接池" in row["text"]
+    item = await post(
+        api, origin="knowledge", answer=str(row["answer_id"]), position="0", kind="missing"
+    )
+    preview = await post(api, f"/{item['id']}/preview")
+    assert "连接池" not in str(preview) and "证书" not in str(preview)
+    assert (await api("DELETE", grant)).is_success
+    assert not await get(api)
+    await post(api, f"/{item['id']}/preview", status=404)

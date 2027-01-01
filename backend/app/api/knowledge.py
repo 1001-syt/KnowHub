@@ -164,14 +164,18 @@ class Question(Input):
 
 
 @router.post("/ask")
-async def ask(pid: int, user: Ready, s: Session, body: Question):
+async def ask(pid: int, user: Ready, s: Session, body: Question, snapshot: bool = False):
     from app.knowledge.inquiry import query
 
     items = await rows(s, pid, user.id)
     result = await s.run_sync(query, pid, user.id, items, body.topic, body.question)
     from fastapi.encoders import jsonable_encoder
 
-    snapshot = await s.run_sync(
+    if not snapshot:
+        if any(row.get("history") for row in result):
+            await s.commit()
+        return result
+    saved = await s.run_sync(
         kb.record,
         pid,
         user.id,
@@ -182,7 +186,7 @@ async def ask(pid: int, user: Ready, s: Session, body: Question):
         rows=jsonable_encoder(result),
     )
     await s.commit()
-    return [dict(row, answer_id=snapshot.id) for row in result]
+    return [dict(row, answer_id=saved.id) for row in result]
 
 
 class Proposal(Input):

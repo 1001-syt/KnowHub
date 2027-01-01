@@ -103,6 +103,11 @@ async def locate(s, pid, uid, origin, answer, position):
             ):
                 raise HTTPException(404)
             row = entry.data["rows"][i]
+            # A clarification may summarize alternatives cited only by sibling rows.
+            if not row["refs"] and not await s.run_sync(
+                fb.visible, pid, uid, [r for part in entry.data["rows"] for r in part["refs"]]
+            ):
+                raise HTTPException(404)
             return row, entry.data["question"], row["refs"]
         result = await s.run_sync(research.result, int(answer), uid)
         g = next(g for g in result["groups"] if g["project_id"] == pid)
@@ -239,13 +244,16 @@ async def preview(pid: int, fid: int, user: Ready, s: Session):
     recipients = await s.run_sync(fb.recipients, pid, refs)
     if not recipients:
         raise HTTPException(403)
+    scope_text = item["question"]
+    if item["origin"] == "research":
+        scope_text = item["text"] if refs else ""
     data = jsonable_encoder(
         {
             "project": pid,
-            "scope": fb.scope(item["question"]),
+            "scope": fb.scope(scope_text),
             "failure": item["failure"],
             "kind": item["kind"],
-            "text": item["text"],
+            "text": item["text"] if refs else "本条未附原文，请根据共享范围核查。",
             "refs": refs,
             "recipients": recipients,
         }
