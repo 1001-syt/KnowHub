@@ -169,9 +169,20 @@ async def ask(pid: int, user: Ready, s: Session, body: Question):
 
     items = await rows(s, pid, user.id)
     result = await s.run_sync(query, pid, user.id, items, body.topic, body.question)
-    if any(x.get("history") for x in result):
-        await s.commit()
-    return result
+    from fastapi.encoders import jsonable_encoder
+
+    snapshot = await s.run_sync(
+        kb.record,
+        pid,
+        user.id,
+        "inquiry",
+        "private",
+        question=body.question,
+        topic=body.topic,
+        rows=jsonable_encoder(result),
+    )
+    await s.commit()
+    return [dict(row, answer_id=snapshot.id) for row in result]
 
 
 class Proposal(Input):

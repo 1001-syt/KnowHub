@@ -10,6 +10,7 @@ from app.api import (
     code,
     conversations,
     documents,
+    feedback,
     guides,
     jobs,
     knowledge,
@@ -43,6 +44,7 @@ def create_app() -> FastAPI:
     )
 
     api.include_router(auth.router)
+    api.include_router(feedback.router)
     api.include_router(code.router)
     api.include_router(knowledge.router)
     api.include_router(conversations.router)

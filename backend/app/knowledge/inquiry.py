@@ -186,7 +186,12 @@ def describe(pid, row):
                 "date": date,
             }
         )
-    return dict(row, project_id=pid, verification=status, evidence=evidence)
+    from app.knowledge.feedback import failure
+
+    result = dict(row, project_id=pid, verification=status, evidence=evidence)
+    if cause := failure(result):
+        result["failure"] = cause
+    return result
 
 
 def query(s, pid, uid, items, topic, q):
@@ -283,6 +288,7 @@ def prepare(s, job, question):
                 "focus": row["focus"],
                 "evidence": row["evidence"],
                 "verification": row["verification"],
+                "failure": row.get("failure"),
                 "project_id": pid,
             }
         )

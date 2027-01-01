@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from "react";
+import { Mark, Team } from "./feedback";
 import Connections from "./connections";
 import Review from "./review";
 import { api } from "./client";
@@ -48,7 +49,12 @@ type Conflict = {
   environment: string;
   facts: { id: number; value: string; evidence: Ref }[];
 };
-type Answer = { text: string; refs: Ref[]; history?: number };
+type Answer = {
+  answer_id?: number;
+  text: string;
+  refs: Ref[];
+  history?: number;
+};
 
 function Evidence({ r }: { r: Ref }) {
   return (
@@ -148,7 +154,11 @@ function Workspace({ pid, owner }: { pid: number; owner: boolean }) {
         show([{ text: "原文", refs: [response as Ref] }]);
       else {
         await reload();
-        notify("已保存。");
+        notify(
+          path === "/resolve"
+            ? "已保存冲突处理 r" + (response as unknown as { id: number }).id
+            : "已保存。",
+        );
       }
     } catch (e) {
       if (run === cycle.current) {
@@ -187,6 +197,15 @@ function Workspace({ pid, owner }: { pid: number; owner: boolean }) {
       {answers.slice(0, visible).map((a, i) => (
         <article key={i}>
           <strong>{a.text}</strong>
+          {a.answer_id && (
+            <Mark
+              key={a.answer_id}
+              pid={pid}
+              origin="knowledge"
+              answer={a.answer_id}
+              position={i}
+            />
+          )}
           {a.history && (
             <a
               href={"/api" + base + "/history/" + a.history}
@@ -207,6 +226,7 @@ function Workspace({ pid, owner }: { pid: number; owner: boolean }) {
           继续查看
         </button>
       )}
+      {owner && <Team key={"feedback" + pid} pid={pid} />}
       {owner && <Review key={pid} base={base} />}
       <Connections
         key={"connections" + pid}

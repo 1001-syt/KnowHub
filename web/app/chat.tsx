@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { api, serviceError } from "./client";
 import { subscribe, type Original, type Update } from "./stream";
 import { Selection } from "./research";
+import { Mark, Feedback } from "./feedback";
 import { Sources } from "./sources";
 type Thread = { id: number; title: string };
 type Turn = Update & { id: string; question: string; revision?: number };
@@ -230,6 +231,7 @@ export default function Chat({
   return (
     <div className="ask">
       <h3>项目问答 · {project}</h3>
+      <Feedback key={pid} pid={pid} />
       <div className="chatLayout">
         <nav aria-label="个人会话">
           <button className="quiet" disabled={busy} onClick={() => load()}>
@@ -255,6 +257,12 @@ export default function Chat({
                 <div className="response">
                   {t.content.map((r, i) => (
                     <div key={i}>
+                      <Mark
+                        pid={pid}
+                        origin="chat"
+                        answer={t.id}
+                        position={i}
+                      />
                       {r.text} <Sources drawer pid={pid} refs={r.refs} />
                       {r.originals?.map((o, j) => (
                         <Citation

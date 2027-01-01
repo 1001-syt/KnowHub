@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { Mark } from "./feedback";
 import { api } from "./client";
 type Project = { name: string; id: number };
 
@@ -404,6 +405,13 @@ export function Selection({
                           >
                             {cell.text}
                           </p>
+                          <Mark
+                            key={answer.id}
+                            pid={g.project_id}
+                            origin="research"
+                            answer={answer.id}
+                            position={k + "." + i}
+                          />
                           {cell.refs.map((j) => (
                             <Original key={j} answer={answer} gi={gi} j={j} />
                           ))}
@@ -421,6 +429,13 @@ export function Selection({
                 .map((c, i) => (
                   <div key={i}>
                     <p>{c.text}</p>
+                    <Mark
+                      key={answer.id}
+                      pid={g.project_id}
+                      origin="research"
+                      answer={answer.id}
+                      position={"checks." + g.checks!.indexOf(c)}
+                    />
                     {c.refs.map((j, n) => (
                       <div key={j}>
                         <Original answer={answer} gi={gi} j={j} />〔{j + 1}
@@ -436,6 +451,13 @@ export function Selection({
                     {i >= 3 ? " · 继续查看" : ""}
                   </summary>
                   <p>{c.text}</p>
+                  <Mark
+                    key={answer.id}
+                    pid={g.project_id}
+                    origin="research"
+                    answer={answer.id}
+                    position={"incidents." + i}
+                  />
                   {c.checks?.map((x) => (
                     <div key={x.requirement}>
                       {x.requirement} · {x.state}
@@ -518,6 +540,13 @@ export function Selection({
           {answer.suggestion && (
             <aside>
               <h3>复用建议</h3>
+              <Mark
+                key={answer.id}
+                pid={answer.target ?? answer.groups[0].project_id}
+                origin="research"
+                answer={answer.id}
+                position="suggestion.0"
+              />
               <p style={{ whiteSpace: "pre-wrap" }}>{answer.suggestion}</p>
             </aside>
           )}
