@@ -204,6 +204,11 @@ def release(s, source, stage):
     s.flush()
     number = revise(s, pid, [], source=(source.id, request.id))
     register(s, pid, source.id, stage.user_id, number)
+    from app.jobs.extract import enqueue
+
+    for version in files.values():
+        if version.category == "document" and version.stage_id == stage.id:
+            enqueue(s, pid, stage.user_id, f"f{version.id}")
     return {"state": request.state, "revision": number}
 
 

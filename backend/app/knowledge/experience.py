@@ -78,10 +78,13 @@ def propose(s, pid, uid, items, refs):
             original_refs=refs,
             refs=refs,
             symptom=f["现象"],
-            module=f.get("模块"),
+            module=f.get("模块") or f.get("业务名称"),
+            alias=f.get("别名") or f.get("模块别名") or f.get("操作说明"),
             operation=f.get("操作"),
-            cause=f.get("原因"),
+            cause=f.get("根因") or f.get("原因"),
+            sequence=f.get("经过") or f.get("事件经过"),
             fix=f.get("处理"),
+            result=f.get("结果"),
             condition=f.get("条件"),
             state="pending",
         )
@@ -205,10 +208,19 @@ def heads(s, pid):
 
 def review(s, pid, uid, items, eid, action, changes):
     entry = next((e for e in heads(s, pid).values() if e.id == eid), None)
-    if not entry:
+    if not entry or entry.data.get("candidate"):
         raise HTTPException(409)
-    for ref in entry.data["refs"]:
-        kb.read(s, pid, items, ref)
+    originals = [kb.read(s, pid, items, ref)["text"] for ref in entry.data["refs"]]
+    if (
+        action == "approved"
+        and entry.data.get("cause")
+        and not any(
+            supported_cause(line, entry.data["cause"])
+            for text in originals
+            for line in text.splitlines()
+        )
+    ):
+        raise HTTPException(422)
     if action == "approved" and (stale(items, entry.data) or entry.data.get("identity_review")):
         raise HTTPException(409)
     if action == "edit":
@@ -224,6 +236,11 @@ def review(s, pid, uid, items, eid, action, changes):
 
 
 def stale(items, data):
+    if data.get("candidate") and not all(
+        kb.active(items[p["key"]]) and items[p["key"]].get("withdrawn", 0) < data["candidate"]
+        for p in data["refs"]
+    ):
+        return True
     return any(
         not items[p["key"]]["current"]
         or (items[p["key"]]["status"] is not None and not kb.active(items[p["key"]]))
@@ -245,7 +262,7 @@ def detail(s, pid, items, eid, owner=False):
 
 def supplement(s, pid, uid, items, event_id, refs):
     head = heads(s, pid).get(event_id)
-    if not head:
+    if not head or head.data.get("candidate"):
         raise HTTPException(404)
     base = head
     if head.data["state"] == "returned":
@@ -273,3 +290,15 @@ def supplement(s, pid, uid, items, event_id, refs):
         original_refs=base.data.get("original_refs", base.data["refs"]),
     )
     return kb.describe(kb.record(s, pid, uid, "experience", base.subject, **data))
+
+
+def supported_cause(line, value):
+    import re
+
+    from app.knowledge.comparison import confirmed
+
+    return bool(
+        confirmed(value)
+        and re.search(r"(?:根因|原因|查明|定位到|确认为)[是为：: ]*" + re.escape(value), line)
+        and not re.search("未确认|疑似|可能|推测|排除|尚未", line)
+    )

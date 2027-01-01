@@ -101,6 +101,9 @@ def answer(s, pid, uid, items, topic, q):
             if (
                 e.subject in items
                 and kb.active(items[e.subject])
+                and items[e.subject]["current"]
+                and items[e.subject].get("withdrawn", 0) < e.id
+                and (not d.get("effective") or d["effective"] <= date.today().isoformat())
                 and d["stage"] == "confirmed"
                 and topic.casefold() in d["question"].casefold()
             ):
@@ -108,15 +111,29 @@ def answer(s, pid, uid, items, topic, q):
         for d in matches:
             add(
                 "decision",
-                [kb.read(s, pid, items, d["ref"])],
-                f"{d['choice']}，原因为{d['reason']}，{d['date'] or '日期未知'}",
+                [kb.read(s, pid, items, r) for r in d.get("refs", [d["ref"]])],
+                f"候选 {d.get('options') or '未知'}，决定 {d['choice']}，原因为{d['reason'] or '资料未说明'}，{d['date'] or '日期未知'}",
             )
         if not matches:
             add("decision", [], MISSING_REASON)
     if when:
         refs = []
+        for entry in kb.entries(s, pid, "development"):
+            item = items.get(entry.subject)
+            d = entry.data
+            if (
+                not item
+                or not item["current"]
+                or not kb.active(item)
+                or item.get("withdrawn", 0) > entry.id
+                or topic.casefold() not in d["module"].casefold()
+            ):
+                continue
+            if "上线" in q and not d.get("actual"):
+                continue
+            refs.append(kb.read(s, pid, items, d["ref"]))
         for key, r in items.items():
-            if r["kind"] != "development" or not kb.active(r):
+            if r["kind"] != "development" or not r["current"] or not kb.active(r):
                 continue
             if r["category"] != "document":
                 continue

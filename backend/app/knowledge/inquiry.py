@@ -151,9 +151,10 @@ def check(s, pid, uid, items, part):
                     def normalized(value):
                         return tuple(map(int, re.findall(r"\d+", value)))
 
-                    actual = normalized(
-                        re.search(r"20\d\d[-年/.]\d{1,2}[-月/.]\d{1,2}", ref["text"])[0]
-                    )
+                    found = re.search(r"20\d\d[-年/.]\d{1,2}[-月/.]\d{1,2}", ref["text"])
+                    if not found:
+                        continue
+                    actual = normalized(found[0])
                     first, last = normalized(dates[0]), normalized(dates[-1])
                     if actual[: len(first)] < first or actual[: len(last)] > last:
                         continue
@@ -232,7 +233,16 @@ def stamp(s, pid, items):
         .where(
             KnowledgeEntry.project_id == pid,
             KnowledgeEntry.action.in_(
-                ["status", "replace", "experience", "resolution", "fact", "decision", "classify"]
+                [
+                    "status",
+                    "replace",
+                    "experience",
+                    "resolution",
+                    "fact",
+                    "decision",
+                    "development",
+                    "classify",
+                ]
             ),
         )
         .order_by(KnowledgeEntry.id)

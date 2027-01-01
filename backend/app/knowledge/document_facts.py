@@ -63,10 +63,18 @@ def subject(text):
 
 
 def settings(s, pid, items, q):
+    from datetime import date
+
+    today = date.today().isoformat()
+    bounds = {}
+    for fact in catalog.entries(s, pid, "fact"):
+        d = fact.data
+        span = d["ref"]
+        bounds[(span["key"], span["first"], span["last"])] = (d["start"], d["end"])
     env = environment(q)
     requested = subject(q)
     for key, row in items.items():
-        if row["category"] != "document" or not catalog.active(row):
+        if row["category"] != "document" or not row["current"] or not catalog.active(row):
             continue
         for n, line in lines(s, pid, row):
             match = re.fullmatch(
@@ -83,6 +91,13 @@ def settings(s, pid, items, q):
             if (env and name != env) or not subject(topic) or subject(topic) not in requested:
                 continue
             ref = catalog.read(s, pid, items, {"key": key, "first": n, "last": n})
+            start, end = bounds.get((key, n, n), (None, None))
+            if (start and start > today) or (end and end < today):
+                continue
+            if start:
+                ref["effective"] = start
+            if end:
+                ref["expires"] = end
             yield (
                 f"{name} {topic} 文档记载值 {value}{unit}",
                 {k: v for k, v in ref.items() if k != "uploaded_at"},

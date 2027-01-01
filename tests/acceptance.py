@@ -369,7 +369,15 @@ def test_unified(isolated_stack, monkeypatch):
     cases = os.getenv("KH_UNIFIED_CASES", "tests/test_inquiry.py tests/test_phase26.py")
     if cases:
         subprocess.run(
-            [sys.executable, "-m", "pytest", "-v", "--tb=short", *cases.split()],
+            [
+                sys.executable,
+                "-m",
+                "pytest",
+                "-v",
+                "--capture=tee-sys",
+                "--tb=short",
+                *cases.split(),
+            ],
             check=True,
         )
     if os.getenv("KH_WEB_TEST") != "off":

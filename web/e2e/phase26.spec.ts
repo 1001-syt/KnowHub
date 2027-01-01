@@ -4,14 +4,22 @@ test.skip(!process.env.KH_DOCUMENT_TEST);
 test("252 普通会话直接查项目知识", async ({ page }) => {
   test.setTimeout(150000);
   const login = async (user: string) => {
+    const submit = page.getByRole("button", { name: "登录", exact: true });
+    await expect(submit).toBeEnabled({ timeout: 15000 });
     await page.getByLabel("账号", { exact: true }).fill(user);
     await page
       .getByLabel("密码", { exact: true })
       .fill(process.env.KH_DEMO_PASSWORD!);
-    await page.getByRole("button", { name: "登录", exact: true }).click();
+    const auth = page.waitForResponse(
+      (r) =>
+        r.url().endsWith("/api/auth/login") && r.request().method() === "POST",
+      { timeout: 15000 },
+    );
+    await submit.click();
+    expect((await auth).ok()).toBeTruthy();
     await expect(
       page.getByRole("button", { name: "私人研究", exact: true }),
-    ).toBeVisible();
+    ).toBeVisible({ timeout: 15000 });
   };
   await page.goto(process.env.KH_WEB_ORIGIN!);
   await login("editor");
@@ -174,11 +182,27 @@ test("252 普通会话直接查项目知识", async ({ page }) => {
   expect(searches).toHaveLength(0);
   await panel.getByLabel("统一乙").check();
   await start.click();
-  await expect(panel.getByText("新项目建议", { exact: true })).toBeVisible({
+  await expect(panel.getByText("导出研究记录", { exact: true })).toBeVisible({
     timeout: 30000,
   });
   await expect(panel).toContainText("30s");
   await expect(panel).toContainText("60s");
+  const exported = await panel
+    .getByText("导出研究记录")
+    .evaluate(async (a) => (await fetch((a as HTMLAnchorElement).href)).json());
+  for (const [i, group] of exported.groups.entries()) {
+    const value = group.name === "统一甲" ? "30s" : "60s";
+    const cell = panel.locator("article section").nth(i);
+    await cell.getByRole("button", { name: /原文/ }).first().click();
+    await expect(cell.locator("pre:visible").first()).toContainText(
+      "login.timeout=" + value,
+    );
+    const ref = group.refs[group.comparison.configuration.refs[0]];
+    expect(ref.project_id).toBe(group.project_id);
+    expect(ref.path).toBe("check252-3.md");
+    expect(ref.first).toBe(2);
+    expect(ref.text).toContain(value);
+  }
   const scope = await page.evaluate(async () =>
     (await (await fetch("/api/projects")).json())
       .filter((p: { name: string }) => ["统一甲", "统一乙"].includes(p.name))

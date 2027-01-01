@@ -12,6 +12,10 @@ router = APIRouter(prefix="/api/research")
 
 class Scope(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, str_strip_whitespace=True)
+    parent: PositiveInt | None = None
+    clue: str = Field(default="", max_length=120)
+    choices: dict[str, str] = Field(default_factory=dict, max_length=10)
+    target: PositiveInt | None = None
     external: bool = False
     projects: list[PositiveInt] = Field(min_length=2, max_length=10)
     question: str = Field(min_length=1, max_length=256)
@@ -20,7 +24,7 @@ class Scope(BaseModel):
 @router.post("")
 async def start(body: Scope, user: Ready, s: Session):
     ids = sorted(set(body.projects))
-    if len(ids) < 2:
+    if len(ids) < 2 or (body.target is not None and body.target not in ids):
         raise HTTPException(422)
     available = await s.scalars(
         memberships(user.id)
@@ -32,6 +36,33 @@ async def start(body: Scope, user: Ready, s: Session):
     from app.knowledge.research import pin
 
     pins = await s.run_sync(pin, user.id, ids)
+    dependencies = {}
+    choices = body.choices
+    if choices and (
+        set(choices) - {str(i) for i in ids} or any(len(v) > 512 for v in choices.values())
+    ):
+        raise HTTPException(422)
+    if body.parent:
+        from app.knowledge.research import result, task
+
+        previous = (await s.run_sync(task, body.parent, user.id)).data
+        prior = await s.run_sync(result, body.parent, user.id)
+        if (
+            prior["state"] != "done"
+            or ids != previous["projects"]
+            or body.target != previous.get("target")
+            or previous["question"] != body.question
+            or not (body.clue or choices)
+        ):
+            raise HTTPException(409)
+        valid = {str(g["project_id"]): g.get("choices", []) for g in prior["groups"]}
+        if any(v not in valid[k] for k, v in choices.items()):
+            raise HTTPException(422)
+        choices = previous.get("choices", {}) | choices
+        for g in prior["groups"]:
+            dependencies[str(g["project_id"])] = g.get("dependencies", [])
+    elif body.clue or choices:
+        raise HTTPException(422)
     e = await s.run_sync(
         kb.record,
         ids[0],
@@ -41,6 +72,11 @@ async def start(body: Scope, user: Ready, s: Session):
         projects=ids,
         question=body.question,
         pins=pins,
+        target=body.target,
+        dependencies=dependencies,
+        choices=choices,
+        parent=body.parent,
+        clue=body.clue,
         external=body.external,
     )
     await s.commit()

@@ -79,7 +79,11 @@ def catalog(s, pid, uid):
             "kind": "unknown" if v.category in ("document", "dependency", "deployment") else "code",
             "category": v.category,
         }
-    statuses = latest(s, pid, "status")
+    statuses = {}
+    for event in entries(s, pid, "status"):
+        statuses[event.subject] = event
+        if event.subject in result and event.data["status"] in ("retired", "replaced"):
+            result[event.subject]["withdrawn"] = event.id
     for key, row in result.items():
         row.update(status=None, effective=None)
         if key in statuses:

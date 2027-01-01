@@ -150,7 +150,11 @@ def collect(factory, tid, uid):
     return groups
 
 
-def compare(s, uid, question, groups):
+def compare(s, uid, question, groups, options=None):
+    from app.knowledge import comparison
+
+    options = options or {}
+    clue = options.get("clue", "")
     from app.knowledge import catalog, experience, inquiry, rate_limit
     from app.knowledge.document_facts import configuration
 
@@ -164,6 +168,21 @@ def compare(s, uid, question, groups):
         }
 
         parts = inquiry.split(question)
+        if clue:
+            from app.knowledge.document_facts import environment
+
+            for part in parts:
+                if environment(clue):
+                    part["focus"]["environment"] = environment(clue)
+                if dates := inquiry.focus(clue)["dates"]:
+                    part["focus"]["dates"] = dates
+        if experience.requested(question):
+            parts = [
+                p
+                for p in parts
+                if p["kind"] != "experience"
+                and (configuration(question) or p["kind"] != "configuration")
+            ]
         checks = []
         for row in inquiry.investigate(s, pid, uid, items, parts):
             indices = []
@@ -175,17 +194,18 @@ def compare(s, uid, question, groups):
             checks.append(dict(row, refs=indices))
         group["checks"] = checks
         if configuration(question):
-            values = [r for r in checks if r["kind"] in ("configuration", "conflict")]
-            facts["configuration"] = {
-                "text": "\n".join(r["text"] for r in values)
-                or "生效文档未说明配置值，实际运行值未核实",
-                "refs": [i for r in values for i in r["refs"]],
-            }
+            comparison.validity(s, pid, refs)
+            facts.update(comparison.matrix(checks, refs, "configuration"))
             if not experience.requested(question) and not any(
                 w in question for w in ("实现", "源码", "代码")
             ):
                 group["comparison"] = {"configuration": facts["configuration"]}
                 continue
+        if any(r["kind"] == "decision" for r in checks) and all(
+            r["kind"] == "decision" for r in checks
+        ):
+            group["comparison"] = comparison.matrix(checks, refs, "decision")
+            continue
         for index, ref in enumerate(refs):
             if ref.get("kind") in ("definition", "text") and items[ref["key"]]["kind"] == "code":
                 facts["implementation"] = {"text": ref["text"], "refs": [index]}
@@ -204,7 +224,19 @@ def compare(s, uid, question, groups):
                     "text": checks[0]["text"],
                     "refs": [refs.index(r) for r in checks[0]["refs"]],
                 }
-        matches = experience.listing(s, pid, items, q=question)
+        if experience.requested(question):
+            matches, choices = comparison.select_cases(
+                comparison.narrow(experience.listing(s, pid, items), clue),
+                question,
+                options.get("choices", {}).get(str(pid)),
+            )
+            if choices:
+                group["choices"] = choices
+                group["checks"] = []
+                group["comparison"] = {"incident": {"text": "请确认本轮要比较的对象", "refs": []}}
+                continue
+        else:
+            matches = experience.listing(s, pid, items, q=question)
         cases = []
         for case in matches:
             indices = []
@@ -217,10 +249,31 @@ def compare(s, uid, question, groups):
             cases.append(
                 {
                     "event_id": case["event_id"],
-                    "text": experience.describe_case(case),
+                    "cause": comparison.confirmed(case.get("cause")),
+                    "condition": case.get("condition"),
+                    "fix": case.get("fix"),
+                    "result": case.get("result"),
+                    "observation": " ".join(
+                        filter(
+                            None,
+                            [
+                                case["symptom"],
+                                case.get("condition"),
+                                comparison.confirmed(case.get("cause")),
+                            ],
+                        )
+                    ),
+                    "text": comparison.incident(case),
                     "refs": indices,
                 }
             )
+        if options.get("target") == pid and experience.requested(question):
+            group["records"] = comparison.running(s, pid, items, question, refs, clue)
+            if group["records"]:
+                facts["incident"] = {
+                    "text": "\n".join(r["text"] for r in group["records"]),
+                    "refs": [i for r in group["records"] for i in r["refs"]],
+                }
         if cases:
             group["incidents"] = cases
         if len(matches) == 1:
@@ -235,10 +288,23 @@ def compare(s, uid, question, groups):
                     facts[label] = {"text": case[field], "refs": indices}
         elif len(matches) > 1:
             facts["incident"] = {"text": experience.clarify(matches), "refs": []}
-        elif experience.requested(question):
+        elif experience.requested(question) and not group.get("records"):
             facts["incident"]["text"] = "未找到相关经验"
+        if experience.requested(question) and not any(
+            w in question for w in ("实现", "代码", "源码")
+        ):
+            facts = {"incident": facts["incident"]}
         group["comparison"] = facts
-    return "建议在新项目中先核对适用条件与流量范围，再用隔离环境验证候选做法。"
+    if options.get("target"):
+        target = next(g for g in groups if g["project_id"] == options["target"])
+        observations = target.get("records", []) + [
+            {"text": c["observation"], "refs": c["refs"]} for c in target.get("incidents", [])
+        ]
+        for g in groups:
+            if g is not target:
+                for case in g.get("incidents", []):
+                    case["checks"] = comparison.assess(case, observations)
+    return comparison.suggestions(groups, options.get("target"))
 
 
 def result(s, tid, uid):
@@ -267,6 +333,13 @@ def result(s, tid, uid):
         )
         if not {int(k) for k in scope["sources"]} <= allowed:
             raise HTTPException(404)
+        for did in group.get("dependencies", []):
+            if not s.scalar(
+                select(Document.id)
+                .filter_by(id=did, project_id=pid, deleted_at=None)
+                .with_for_update(read=True)
+            ):
+                raise HTTPException(404)
         for ref in group["refs"]:
             if ref["project_id"] != pid:
                 raise HTTPException(404)
@@ -279,4 +352,12 @@ def result(s, tid, uid):
                 )
             ):
                 raise HTTPException(404)
-    return dict(state="done", id=tid, question=row.data["question"], **cached.data)
+    return dict(
+        state="done",
+        clue=row.data.get("clue"),
+        parent=row.data.get("parent"),
+        target=row.data.get("target"),
+        id=tid,
+        question=row.data["question"],
+        **cached.data,
+    )

@@ -32,7 +32,11 @@ def conflicts(s, pid, items):
     today = date.today().isoformat()
     for e in kb.entries(s, pid, "fact"):
         d = e.data
-        if e.subject not in items or not kb.active(items[e.subject]):
+        if (
+            e.subject not in items
+            or not items[e.subject]["current"]
+            or not kb.active(items[e.subject])
+        ):
             continue
         if (d["start"] or today) > today or (d["end"] or today) < today:
             continue

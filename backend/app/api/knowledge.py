@@ -301,3 +301,57 @@ async def history(pid: int, eid: int, user: Ready, s: Session):
     from app.knowledge.inquiry import describe
 
     return describe(pid, await s.run_sync(history, pid, user.id, items, eid))
+
+
+class CandidateReview(Input):
+    action: Literal["returned", "approved", "hold"]
+    reason: str = Field(min_length=1, max_length=500)
+    values: dict[str, str] = Field(max_length=16)
+    lines: dict[str, int] = Field(max_length=16)
+
+
+@router.get("/candidates")
+async def candidates(pid: int, user: Ready, s: Session):
+    from app.knowledge.review import listing
+
+    items = await rows(s, pid, user.id, True)
+    return await s.run_sync(listing, pid, items)
+
+
+@router.post("/candidates/{eid}")
+async def candidate_review(pid: int, eid: int, body: CandidateReview, user: Ready, s: Session):
+    from app.knowledge.review import save
+
+    items = await rows(s, pid, user.id, True)
+    result = await s.run_sync(save, pid, user.id, items, eid, body.model_dump())
+    await s.commit()
+    return result
+
+
+Endpoint = Literal["需求", "设计", "源码", "决策", "故障", "解决方案"]
+
+
+class Connection(Input):
+    left: Span
+    right: Span
+    left_kind: Endpoint
+    right_kind: Endpoint
+    relation: Literal["设计依据", "实现", "涉及", "解决", "采纳", "依赖"]
+
+
+@router.post("/connections")
+async def connect(pid: int, user: Ready, s: Session, body: Connection):
+    from app.knowledge.connections import connect
+
+    items = await rows(s, pid, user.id, True)
+    result = await s.run_sync(connect, pid, user.id, items, body.model_dump())
+    await s.commit()
+    return result
+
+
+@router.get("/connections")
+async def connections(pid: int, user: Ready, s: Session):
+    from app.knowledge.connections import available
+
+    items = await rows(s, pid, user.id)
+    return await s.run_sync(available, pid, items)

@@ -88,6 +88,9 @@ def release(s, jid, aid, iid, parsed):
     index_version(s, version.id, parsed)
     doc.deleted_at = None
     doc.current_id = item.version_id = version.id
+    from app.jobs.extract import enqueue
+
+    enqueue(s, pid, batch.user_id, f"d{version.id}")
     item.state = "published"
     revise(s, pid, [(doc.id, version.id)])
     batch.overview_pending = True

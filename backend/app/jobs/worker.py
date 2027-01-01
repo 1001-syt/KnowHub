@@ -152,3 +152,10 @@ def research(tid):
     from app.jobs.research import execute
 
     execute(sessions(), tid)
+
+
+@app.task(name="knowhub.extract", ignore_result=True)
+def extract_version(eid):
+    from app.jobs.extract import run
+
+    run(sessions(), eid)

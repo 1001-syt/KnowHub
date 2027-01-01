@@ -23,7 +23,11 @@ def save(factory, tid, uid, groups, model_used=False):
         if not outcome(s, tid):
             from app.knowledge.research import compare
 
-            suggestion = compare(s, uid, row.data["question"], groups)
+            suggestion = compare(s, uid, row.data["question"], groups, row.data)
+            for g in groups:
+                docs = {ref["document_id"] for ref in g["refs"] if ref.get("document_id")}
+                docs.update(row.data.get("dependencies", {}).get(str(g["project_id"]), []))
+                g["dependencies"] = sorted(docs)
             record(
                 s,
                 row.project_id,

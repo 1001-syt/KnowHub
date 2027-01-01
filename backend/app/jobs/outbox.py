@@ -74,6 +74,10 @@ def main():
                             "knowhub.fetch", args=[sid], queue="documents", retry=False
                         ),
                     )
+                from app.jobs import extract
+
+                with sessions().begin() as s:
+                    extract.dispatch(s, app)
                 next_scan = at + 5
             if at >= next_purge:
                 with sessions().begin() as s:

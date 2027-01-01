@@ -25,6 +25,7 @@ type Ref = {
 };
 const titles = {
   configuration: "配置对比",
+  decision: "选型依据",
   implementation: "实现方式",
   condition: "适用条件",
   incident: "历史问题",
@@ -34,12 +35,15 @@ type Result = {
   id: number;
   state: string;
   question: string;
+  clue?: string;
+  target?: number | null;
   suggestion: string;
   model_used: boolean;
   groups: {
     name: string;
     project_id: number;
     revision: number;
+    choices?: string[];
     refs: Ref[];
     checks?: {
       kind: string;
@@ -47,12 +51,78 @@ type Result = {
       refs: number[];
       evidence: { date: string | null }[];
     }[];
-    incidents?: { event_id: string; text: string; refs: number[] }[];
+    incidents?: {
+      event_id: string;
+      text: string;
+      refs: number[];
+      checks?: {
+        state: string;
+        requirement: string;
+        source: number[];
+        target: number[];
+      }[];
+    }[];
     comparison: Partial<
-      Record<keyof typeof titles, { text: string; refs: number[] }>
+      Record<
+        keyof typeof titles,
+        {
+          text: string;
+          refs: number[];
+          cells?: { text: string; refs: number[] }[];
+        }
+      >
     >;
   }[];
 };
+
+function Original({
+  answer,
+  gi,
+  j,
+}: {
+  answer: Result;
+  gi: number;
+  j: number;
+}) {
+  const [ref, show] = useState<Ref>();
+  const [failed, fail] = useState(false);
+  const group = answer.groups[gi];
+  if (!group?.refs[j]) return null;
+  return (
+    <div>
+      <button
+        className="quiet"
+        onClick={async () => {
+          if (ref) {
+            show(undefined);
+            return;
+          }
+          try {
+            show(
+              await api<Ref>(
+                "/research/" + answer.id + "/references/" + gi + "/" + j,
+              ),
+            );
+            fail(false);
+          } catch {
+            fail(true);
+          }
+        }}
+      >
+        {group.name} · 原文〔{j + 1}〕
+      </button>
+      {failed && <small>原文暂不可读，请重新核对权限。</small>}
+      {ref && (
+        <>
+          <small>
+            {ref.path} · v{ref.version_id} · 行 {ref.first}–{ref.last}
+          </small>
+          <pre style={{ whiteSpace: "pre-wrap" }}>{ref.text}</pre>
+        </>
+      )}
+    </div>
+  );
+}
 
 export function Selection({
   initialQuestion = "",
@@ -63,6 +133,8 @@ export function Selection({
   close: () => void;
   initialQuestion?: string;
 }) {
+  const [clue, setClue] = useState("");
+  const [target, setTarget] = useState<number | null>(null);
   const [ids, select] = useState<number[]>([]);
   const [external, setExternal] = useState(false);
   const [question, setQuestion] = useState(initialQuestion);
@@ -73,6 +145,7 @@ export function Selection({
   function clear() {
     version.current++;
     setAnswer(undefined);
+    setClue("");
     show("");
   }
   useEffect(() => {
@@ -90,6 +163,7 @@ export function Selection({
         if (token !== version.current) return;
         if (data.state === "done") {
           setAnswer(data);
+          setTarget(data.target ?? null);
           select(data.groups.map((g) => g.project_id));
           setQuestion(data.question);
           show("");
@@ -103,6 +177,9 @@ export function Selection({
       if (token === version.current) {
         clear();
         setRecent([]);
+        select([]);
+        setTarget(null);
+        setExternal(false);
         show("请重新选择有效项目。");
       }
     }
@@ -119,13 +196,21 @@ export function Selection({
       window.removeEventListener("focus", check);
     };
   }, [answer]);
-  async function run() {
+  async function run(choices: Record<string, string> = {}, parent?: number) {
     clear();
     const token = version.current;
     show("正在核对权限…");
     try {
       const result = await api<{ id: number }>("/research", {
         projects: ids,
+        target,
+        choices,
+        parent,
+        clue: parent
+          ? Object.keys(choices).length
+            ? (answer?.clue ?? "")
+            : clue
+          : "",
         external,
         question,
       });
@@ -135,7 +220,10 @@ export function Selection({
       show("正在按项目核对依据…");
       await load(result.id, token);
     } catch {
-      show("请重新选择有效项目。");
+      select([]);
+      setTarget(null);
+      setExternal(false);
+      show("范围或资料可能已变更，请重新选择有效项目。");
     }
   }
   return (
@@ -152,6 +240,7 @@ export function Selection({
             onChange={(e) => {
               clear();
               setExternal(false);
+              if (!e.target.checked && p.id === target) setTarget(null);
               select(
                 e.target.checked
                   ? [...ids, p.id]
@@ -162,6 +251,25 @@ export function Selection({
           {p.name}
         </label>
       ))}
+      <label>
+        目标项目
+        <select
+          value={target ?? ""}
+          onChange={(e) => {
+            clear();
+            setTarget(Number(e.target.value) || null);
+          }}
+        >
+          <option value="">仅横向比较</option>
+          {projects
+            .filter((p) => ids.includes(p.id))
+            .map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+        </select>
+      </label>
       <p role="status">
         本轮范围　
         {projects
@@ -199,7 +307,7 @@ export function Selection({
           !question.trim() ||
           question.length > 256
         }
-        onClick={run}
+        onClick={() => run()}
       >
         开始研究
       </button>
@@ -213,6 +321,7 @@ export function Selection({
           className="quiet"
           onClick={() => {
             clear();
+            setExternal(false);
             void load(x.id, version.current);
           }}
         >
@@ -220,42 +329,103 @@ export function Selection({
         </button>
       ))}
       {answer && (
-        <article>
+        <article key={answer.id}>
+          <h3>{answer.question}</h3>
+          {answer.clue && <p>待核实线索 · {answer.clue}</p>}
+          <label>
+            补充环境、模块或时间
+            <input
+              value={clue}
+              maxLength={120}
+              onChange={(e) => setClue(e.target.value)}
+            />
+          </label>
+          <button
+            disabled={!clue.trim()}
+            onClick={() => void run({}, answer.id)}
+          >
+            在本轮范围追问
+          </button>
+          {answer.groups.some((g) => g.choices) && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void run(
+                  Object.fromEntries(new FormData(e.currentTarget)) as Record<
+                    string,
+                    string
+                  >,
+                  answer.id,
+                );
+              }}
+            >
+              {answer.groups.map(
+                (g) =>
+                  g.choices && (
+                    <label key={g.project_id}>
+                      {g.name} · 比较对象
+                      <select
+                        required
+                        name={String(g.project_id)}
+                        defaultValue=""
+                      >
+                        <option value="">请选择</option>
+                        {g.choices.map((x) => (
+                          <option key={x}>{x}</option>
+                        ))}
+                      </select>
+                    </label>
+                  ),
+              )}
+              <button>仅本轮确认</button>
+            </form>
+          )}
           {answer.groups.map((g, gi) => (
             <section key={g.project_id}>
               <h3>
-                {g.name} · 修订 {g.revision}
+                {g.name} {answer.target === g.project_id && "（目标）"} · 修订{" "}
+                {g.revision}
               </h3>
               {(Object.keys(titles) as (keyof typeof titles)[]).map(
                 (k) =>
                   g.comparison[k] && (
                     <div key={k}>
                       <strong>{titles[k]}</strong>
-                      <p
-                        style={{
-                          whiteSpace: "pre-wrap",
-                          overflowWrap: "anywhere",
-                        }}
-                      >
-                        {g.comparison[k].text}
-                      </p>
-                      {g.comparison[k].refs.map((j) => (
-                        <span key={j}>〔{j + 1}〕</span>
+                      {(g.comparison[k].cells?.length
+                        ? g.comparison[k].cells
+                        : [g.comparison[k]]
+                      ).map((cell, i) => (
+                        <div key={i}>
+                          <p
+                            style={{
+                              whiteSpace: "pre-wrap",
+                              overflowWrap: "anywhere",
+                            }}
+                          >
+                            {cell.text}
+                          </p>
+                          {cell.refs.map((j) => (
+                            <Original key={j} answer={answer} gi={gi} j={j} />
+                          ))}
+                        </div>
                       ))}
                     </div>
                   ),
               )}
               {g.checks
-                ?.filter((c) =>
-                  ["decision", "plan", "development"].includes(c.kind),
+                ?.filter(
+                  (c) =>
+                    ["decision", "plan", "development"].includes(c.kind) &&
+                    !(c.kind === "decision" && g.comparison.decision),
                 )
                 .map((c, i) => (
                   <div key={i}>
                     <p>{c.text}</p>
                     {c.refs.map((j, n) => (
-                      <span key={j}>
-                        〔{j + 1}〕业务日期 {c.evidence[n]?.date ?? "未知"}
-                      </span>
+                      <div key={j}>
+                        <Original answer={answer} gi={gi} j={j} />〔{j + 1}
+                        〕业务日期 {c.evidence[n]?.date ?? "未知"}
+                      </div>
                     ))}
                   </div>
                 ))}
@@ -266,6 +436,27 @@ export function Selection({
                     {i >= 3 ? " · 继续查看" : ""}
                   </summary>
                   <p>{c.text}</p>
+                  {c.checks?.map((x) => (
+                    <div key={x.requirement}>
+                      {x.requirement} · {x.state}
+                      {x.source.map((j) => (
+                        <Original key={j} answer={answer} gi={gi} j={j} />
+                      ))}
+                      {x.target.map((j) => (
+                        <Original
+                          key={"t" + j}
+                          answer={answer}
+                          gi={answer.groups.findIndex(
+                            (t) => t.project_id === answer.target,
+                          )}
+                          j={j}
+                        />
+                      ))}
+                    </div>
+                  ))}
+                  {c.refs.map((j) => (
+                    <Original key={j} answer={answer} gi={gi} j={j} />
+                  ))}
                   {c.refs.map((j) => (
                     <a
                       key={j}
@@ -324,8 +515,12 @@ export function Selection({
               ? "已采用模型选出的引用"
               : "已按站内检索顺序展示"}
           </p>
-          <h3>新项目建议</h3>
-          <p>{answer.suggestion}</p>
+          {answer.suggestion && (
+            <aside>
+              <h3>复用建议</h3>
+              <p style={{ whiteSpace: "pre-wrap" }}>{answer.suggestion}</p>
+            </aside>
+          )}
           <a href={"/api/research/" + answer.id + "/export"}>导出研究记录</a>
         </article>
       )}

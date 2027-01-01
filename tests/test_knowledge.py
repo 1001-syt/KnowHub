@@ -465,7 +465,7 @@ async def test_236_comparison(api, sessions):
     assert a["comparison"]["reuse"]["text"] == "限制窗口"
     assert "限流异常" in a["comparison"]["incident"]["text"]
     assert b["comparison"]["incident"] == {"text": "资料未说明", "refs": []}
-    assert "建议" in result["suggestion"] and "决策" not in result["suggestion"]
+    assert result["suggestion"] == ""
 
 
 async def test_237_private(api, sessions):

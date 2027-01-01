@@ -14,6 +14,11 @@ test("231 私人研究显式选择项目，返回普通项目清空范围", asyn
   await panel.getByLabel("会话测试").check();
   await expect(panel.getByRole("status")).toContainText("资料演示");
   await expect(panel.getByRole("status")).not.toContainText("引用测试");
+  await panel.getByRole("checkbox", { name: "引用测试" }).check();
+  const target = panel.getByLabel("目标项目");
+  await target.selectOption({ label: "引用测试" });
+  await panel.getByRole("checkbox", { name: "引用测试" }).uncheck();
+  await expect(target).toHaveValue("");
   await panel.getByLabel("研究问题").fill("login");
   const queued = page.waitForResponse(
     (r) =>
@@ -22,9 +27,10 @@ test("231 私人研究显式选择项目，返回普通项目清空范围", asyn
   );
   await panel.getByRole("button", { name: "开始研究" }).click();
   expect((await queued).status()).toBe(202);
-  await expect(panel.getByText("新项目建议", { exact: true })).toBeVisible({
+  await expect(panel.getByText("导出研究记录", { exact: true })).toBeVisible({
     timeout: 60000,
   });
+  await expect(panel.getByText("复用建议")).toHaveCount(0);
   await expect(panel.getByText("实现方式", { exact: true })).toHaveCount(2);
   await panel.getByRole("button", { name: "返回普通项目" }).click();
   await open.click();

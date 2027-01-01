@@ -4,14 +4,22 @@ test.skip(!process.env.KH_DOCUMENT_TEST);
 test("251 普通成员核对多条经验、配置和原文", async ({ page }) => {
   test.setTimeout(150000);
   const login = async (user: string) => {
+    const submit = page.getByRole("button", { name: "登录", exact: true });
+    await expect(submit).toBeEnabled({ timeout: 15000 });
     await page.getByLabel("账号", { exact: true }).fill(user);
     await page
       .getByLabel("密码", { exact: true })
       .fill(process.env.KH_DEMO_PASSWORD!);
-    await page.getByRole("button", { name: "登录", exact: true }).click();
+    const auth = page.waitForResponse(
+      (r) =>
+        r.url().endsWith("/api/auth/login") && r.request().method() === "POST",
+      { timeout: 15000 },
+    );
+    await submit.click();
+    expect((await auth).ok()).toBeTruthy();
     await expect(
       page.getByRole("button", { name: "私人研究", exact: true }),
-    ).toBeVisible();
+    ).toBeVisible({ timeout: 15000 });
   };
   await page.goto(process.env.KH_WEB_ORIGIN!);
   await login("editor");
@@ -92,7 +100,7 @@ test("251 普通成员核对多条经验、配置和原文", async ({ page }) =>
   async function ask(question: string) {
     await panel.getByLabel("研究问题").fill(question);
     await panel.getByRole("button", { name: "开始研究" }).click();
-    await expect(panel.getByText("新项目建议", { exact: true })).toBeVisible({
+    await expect(panel.getByText("导出研究记录", { exact: true })).toBeVisible({
       timeout: 45000,
     });
   }

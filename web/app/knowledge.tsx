@@ -1,4 +1,6 @@
 import { useEffect, useState, useRef } from "react";
+import Connections from "./connections";
+import Review from "./review";
 import { api } from "./client";
 
 const kinds = {
@@ -28,6 +30,7 @@ type Version = {
 };
 type Ref = Version & { first: number; last: number; text: string };
 type Experience = {
+  candidate?: number;
   id: number;
   state: string;
   symptom: string;
@@ -204,6 +207,13 @@ function Workspace({ pid, owner }: { pid: number; owner: boolean }) {
           继续查看
         </button>
       )}
+      {owner && <Review key={pid} base={base} />}
+      <Connections
+        key={"connections" + pid}
+        base={base}
+        owner={owner}
+        versions={versions}
+      />
       <h3>资料版本</h3>
       <div className="tools">
         <select
@@ -467,11 +477,13 @@ function Workspace({ pid, owner }: { pid: number; owner: boolean }) {
               <option value="read">回读原文</option>
               <option value="experience">提取待审经验</option>
               {owner &&
-                cases.map((c) => (
-                  <option key={c.id} value={"event/" + c.event_id}>
-                    补充依据 · {c.symptom} · {c.event_id}
-                  </option>
-                ))}
+                cases
+                  .filter((c) => !c.candidate)
+                  .map((c) => (
+                    <option key={c.id} value={"event/" + c.event_id}>
+                      补充依据 · {c.symptom} · {c.event_id}
+                    </option>
+                  ))}
               {owner && (
                 <>
                   <option value="confirmed">登记已确认决策</option>
@@ -517,7 +529,7 @@ function Workspace({ pid, owner }: { pid: number; owner: boolean }) {
               核对 {r.key} 第 {r.first}–{r.last} 行
             </button>
           ))}
-          {owner && (!c.needs_review || c.identity_review) && (
+          {owner && !c.candidate && (!c.needs_review || c.identity_review) && (
             <details>
               <summary>修改表述</summary>
               <form
